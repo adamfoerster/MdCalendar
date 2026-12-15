@@ -1,0 +1,113 @@
+# CLAUDE.md
+
+Guidance for AI agents (and humans) working in this repository. Read this fully before making changes.
+MdCalendar is part of **MdSuite** (MdHabits, MdBible, MdPrayer, MdMoney, MdCalendar): the shared engineering
+standard is `.claude/mdsuite/MDSUITE.md`, the pipeline is `.claude/mdsuite/PIPELINE.md`, and what is specific to this app is
+`.claude/mdsuite/PROJECT.md` (including its convergence backlog). When this file and MDSUITE.md disagree, this file wins.
+
+## What this project is
+
+MdCalendar is an Android calendar (month / week / day) whose events are **Markdown files** in a folder the user picks
+(Storage Access Framework), or in an app-private default folder. One event = one `.md` file, readable and editable
+in Obsidian. `.ics` files can be imported. The UI is available in English, Portuguese and Spanish.
+
+## Project structure
+
+```
+MdCalendar/
+├── androidApp/                  Compose UI + Android entry point (Application starts Koin)
+│   └── src/main/kotlin/com/adamfoerster/mdcalendar/
+│       ├── MdCalendarApplication.kt, MainActivity.kt
+│       ├── core/designsystem/   Theme.kt
+│       ├── core/i18n/           LocalStrings (the CompositionLocal over shared `Strings`)
+│       ├── core/presentation/   ObserveAsEvents, ReleaseNotesDialog
+│       ├── feature/             calendar/ onboarding/ settings/ (Root + Screen each; features never import each other)
+│       └── shell/AppRoot.kt     language + theme + onboarding-or-calendar + "What's new"
+├── shared/                      Everything testable (no Compose here)
+│   └── src/
+│       ├── commonMain/kotlin/com/adamfoerster/mdcalendar/
+│       │   ├── core/domain/     CalendarEvent, CalendarRepository, AppSettings, Today, datetime/ — imports nothing outside Kotlin/kotlinx
+│       │   ├── core/data/markdown/   MarkdownCodec (event ⇄ .md), IcsParser (.ics → events)
+│       │   ├── core/i18n/       Strings (EN/PT/ES groups), Lang, DateFormats
+│       │   ├── core/releasenotes/    ReleaseNotes (EN/PT/ES), shouldShowReleaseNotes
+│       │   ├── feature/         calendar/ and onboarding/: State, Action, UiEvent, ViewModel
+│       │   ├── shell/AppViewModel   onboarding flag, language, release-notes popup
+│       │   └── di/Modules.kt    Koin `sharedModule` + the `SystemLanguage` port
+│       ├── androidMain/         AndroidCalendarRepository (SAF), SafHelpers, SharedPrefsAppSettings, `platformModule`
+│       └── commonTest/          kotlin.test + coroutines-test
+├── gradle.properties            `app.version` — the one place the version lives
+├── gradle/libs.versions.toml    Version catalog
+├── CHANGELOG.md                 Keep a Changelog, newest first
+└── .claude/                     MdSuite orchestrator: agents/, commands/, mdsuite/ (work/ is git-ignored)
+```
+
+### Architecture conventions
+
+- **Layering:** `feature` → `core/domain` ← `core/data`. `core/domain` imports nothing outside Kotlin/kotlinx.
+  Composition root: `MdCalendarApplication` + `di/Modules.kt`. Register every ViewModel/repository there.
+- **MVI:** each stateful screen is a `*Root` (Koin ViewModel, pickers, snackbar) + `*Screen` (takes `state` + `onAction`,
+  knows no ViewModel or Koin). ViewModels expose `state: StateFlow`, `events: Flow` (a `Channel`) and `onAction(...)`;
+  they never read `Strings` (events carry data; the Root turns them into text) and never call `Clock.System` (inject `Today`).
+  The model is called `CalendarEvent`, so one-off UI events are `CalendarUiEvent`.
+- **i18n:** every user-facing string goes through `core/i18n/Strings.kt` in **all three languages** (English, Portuguese,
+  Spanish), grouped per feature. Never hardcode display text in a screen. `{name}` placeholders are filled with `fill`;
+  `StringsTest` checks every language keeps the English placeholders. Language = the user's choice (Settings) or, if none, the system language.
+- **Storage format ≠ display format:** month names, locale, etc. never reach a `.md` file.
+- **Data principles** (MDSUITE.md §1): the Markdown folder is the source of truth; reading is lenient (a note that cannot be
+  decoded is skipped, never fatal); writing is canonical. `MarkdownCodec.idFromFile` is the only place that knows the
+  `<date>_<slug>__<id>.md` file name layout.
+- Event files are matched to events by **id** (`idFromFile`), never by `endsWith`.
+
+## Commits
+
+Never commit, stage, push or offer to — the owner reviews and commits by hand. Leave the tree ready (tests green,
+changelog, in-app release notes, version updated) and finish with a suggested Conventional Commit message
+(`feat:`, `fix:`, `refactor:`, `build:` …). (The very first commit was made at the owner's explicit request, once.)
+
+## Required workflow for every change
+
+Use `/feature`, `/fix` or `/refactor` (the MdSuite pipeline), or do the same steps by hand, in order:
+
+1. **Tests first.** Add or update tests in `shared/src/commonTest`; see them fail for the right reason.
+2. **Make them pass:** `./gradlew :shared:testDebugUnitTest`. Never mark work complete with failing or skipped tests.
+3. **Update `CHANGELOG.md`.** A change that bumps the version gets `## [X.Y.Z] - YYYY-MM-DD` directly under
+   `## [Unreleased]` (absorbing what waited there), with `### Added` / `### Changed` / `### Fixed`. No bump → under `[Unreleased]`.
+4. **Add the in-app release notes** for the version in `ReleaseNotes.all` (newest first), in EN/PT/ES, written for users:
+   only new features and fixes, no implementation detail. **Every new version needs an entry** (a version without one shows no popup).
+5. **Bump `app.version`** in `gradle.properties`. Nothing else holds the version.
+6. **Run `./gradlew verify`** — the gate (tests, version/CHANGELOG/release-notes agreement, signing hygiene, app compiles).
+
+### Versioning
+
+[Semantic Versioning](https://semver.org/), judged from the user's point of view: **PATCH** = bug fix; **MINOR** = new
+backward-compatible feature; **MAJOR** = breaking change / a vault-format break / milestone. Pure refactors do not bump.
+`versionCode = MAJOR*10000 + MINOR*100 + PATCH` (0.2.0 → 200).
+
+## Build & run reference
+
+| Task | Command |
+| --- | --- |
+| Android app (debug) | `./gradlew :androidApp:assembleDebug` |
+| Install on a device/emulator | `./gradlew :androidApp:installDebug` |
+| Unit tests | `./gradlew :shared:testDebugUnitTest` |
+| Full gate | `./gradlew verify` |
+| Windows installer (.msi, per-user) | `./gradlew :desktopApp:windowsMsi` |
+| Run the desktop app | `./gradlew :desktopApp:run` |
+| Signed Android release | `./gradlew :androidApp:bundleRelease :androidApp:assembleRelease` (needs `mdcalendar.*` properties in `~/.gradle/gradle.properties`; unsigned otherwise) |
+
+`local.properties` (with `sdk.dir`) is per machine and git-ignored. The Gradle wrapper is committed.
+
+## Notes & gotchas
+
+- `kotlinx-datetime` 0.7: `Instant`/`Clock` live in `kotlin.time` and are still experimental — both modules opt in to `kotlin.time.ExperimentalTime`.
+  Date arithmetic helpers (`plusDays`, `plusMonths`, …) are in `core/domain/datetime/DateExt.kt`.
+- Files are created with a generic MIME type (`application/octet-stream`): with `text/markdown` some providers append a second
+  `.md`. Notes written by 0.1.0 may end in `.md.md`; `idFromFile` accepts both.
+- The SAF tree permission is persisted in `SafHelpers.takePersistablePermission`; if the tree disappears the repository falls
+  back to the default folder.
+- `.ics` import: `RRULE`/`EXDATE` are ignored and `TZID` times are read as device-local (backlog G7).
+- The Compose UI lives in `shared/commonMain`; platform differences are `expect`/`actual` (`rememberFolderPicker`, `rememberIcsPicker`)
+  or per-target implementations of the ports (`AndroidCalendarRepository` over SAF, `DesktopCalendarRepository` over `java.io.File`).
+  iOS does not exist yet.
+- Windows: `./gradlew :desktopApp:windowsMsi` → `desktopApp/build/windows/MdCalendar-<version>.msi`, per-user install (no admin).
+  `jpackage` needs the WiX Toolset 3 on `PATH`. The `upgradeUuid` in `desktopApp/build.gradle.kts` must never change.

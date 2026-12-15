@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinAndroid)
@@ -7,32 +5,35 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
-val keystorePropertiesFile = rootProject.file("keystore.properties")
-val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) {
-        keystorePropertiesFile.inputStream().use { load(it) }
-    }
+val appVersionName: String = providers.gradleProperty("app.version").get()
+
+/** 0.1.0 becomes 100, 1.2.3 becomes 10203 — monotonic without a second thing to bump. */
+val appVersionCode: Int = appVersionName.split(".").let { (major, minor, patch) ->
+    major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
 }
 
 android {
-    namespace = "com.mdcalendar"
+    namespace = "com.adamfoerster.mdcalendar"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.mdcalendar"
+        applicationId = "com.adamfoerster.mdcalendar"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
+    // The upload key never enters the repository: where it is and its passwords come from Gradle
+    // properties (~/.gradle/gradle.properties, or -P). Without them a release still builds, unsigned.
+    val keystore = providers.gradleProperty("mdcalendar.keystore").orNull
     signingConfigs {
-        if (keystorePropertiesFile.exists()) {
+        if (keystore != null) {
             create("release") {
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
+                storeFile = file(keystore)
+                storePassword = providers.gradleProperty("mdcalendar.keystore.password").get()
+                keyAlias = providers.gradleProperty("mdcalendar.key.alias").get()
+                keyPassword = providers.gradleProperty("mdcalendar.key.password").get()
             }
         }
     }
@@ -40,13 +41,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-            )
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -71,13 +66,9 @@ android {
 dependencies {
     implementation(projects.shared)
     implementation(libs.androidx.activityCompose)
-    implementation(libs.androidx.lifecycleRuntimeKtx)
-    implementation(libs.kotlinxCoroutinesAndroid)
+    implementation(project.dependencies.platform(libs.koin.bom))
+    implementation(libs.koin.core)
+    implementation(libs.koin.android)
     implementation(compose.runtime)
-    implementation(compose.foundation)
-    implementation(compose.material3)
-    implementation(compose.materialIconsExtended)
     implementation(compose.ui)
-    implementation(compose.components.resources)
-    debugImplementation(compose.uiTooling)
 }
