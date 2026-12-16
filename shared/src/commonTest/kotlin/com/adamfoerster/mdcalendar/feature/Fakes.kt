@@ -15,9 +15,16 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
     var importFails = false
     /** When set, countMarkdownNotes suspends until this is completed (a slow vault count). */
     var countGate: CompletableDeferred<Unit>? = null
+    /** When set, setFolder throws it (a vanished SAF tree, a provider crash). */
+    var setFolderFailure: Throwable? = null
+    /** When set, countMarkdownNotes throws it. */
+    var countFailure: Throwable? = null
 
     override suspend fun activeFolderLabel(): String? = folder.second
-    override suspend fun setFolder(treeUri: String?, label: String?) { folder = treeUri to label }
+    override suspend fun setFolder(treeUri: String?, label: String?) {
+        setFolderFailure?.let { throw it }
+        folder = treeUri to label
+    }
     override suspend fun listEvents(): List<CalendarEvent> = stored.sortedBy { it.start }
     override suspend fun saveEvent(event: CalendarEvent): CalendarEvent {
         if (failSave) error("disk full")
@@ -34,6 +41,7 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
     }
     override suspend fun countMarkdownNotes(treeUri: String): Int? {
         countGate?.await()
+        countFailure?.let { throw it }
         return noteCounts[treeUri]
     }
 }

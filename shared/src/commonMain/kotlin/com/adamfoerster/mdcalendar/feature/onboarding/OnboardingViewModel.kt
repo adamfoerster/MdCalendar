@@ -19,34 +19,47 @@ class OnboardingViewModel(private val repository: CalendarRepository) : ViewMode
         when (action) {
             is OnboardingAction.FolderPicked -> if (!_state.value.counting) viewModelScope.launch {
                 _state.update { it.copy(counting = true) }
-                val count = try {
+                try {
                     repository.setFolder(action.treeUri, action.label)
-                    repository.countMarkdownNotes(action.treeUri)
-                } catch (e: Throwable) {
+                    val count = repository.countMarkdownNotes(action.treeUri)
+                    _state.update {
+                        it.copy(
+                            counting = false,
+                            folderError = false,
+                            step = 2,
+                            folder = OnboardingFolder.Chosen(action.label),
+                            notes = count?.let(NoteCount::Found) ?: NoteCount.Unreadable,
+                            import = ImportStatus.Idle,
+                        )
+                    }
+                } catch (e: CancellationException) {
                     _state.update { it.copy(counting = false) }
                     throw e
-                }
-                _state.update {
-                    it.copy(
-                        counting = false,
-                        step = 2,
-                        folder = OnboardingFolder.Chosen(action.label),
-                        notes = count?.let(NoteCount::Found) ?: NoteCount.Unreadable,
-                        import = ImportStatus.Idle,
-                    )
+                } catch (e: Exception) {
+                    _state.update { it.copy(counting = false, step = 1, folderError = true) }
                 }
             }
             OnboardingAction.UseAppFolder -> if (!_state.value.counting) viewModelScope.launch {
-                repository.setFolder(null, null)
-                _state.update {
-                    it.copy(step = 2, folder = OnboardingFolder.AppFolder, notes = null, import = ImportStatus.Idle)
+                try {
+                    repository.setFolder(null, null)
+                    _state.update {
+                        it.copy(
+                            step = 2, folderError = false, folder = OnboardingFolder.AppFolder,
+                            notes = null, import = ImportStatus.Idle,
+                        )
+                    }
+                } catch (e: CancellationException) {
+                    _state.update { it.copy(counting = false) }
+                    throw e
+                } catch (e: Exception) {
+                    _state.update { it.copy(counting = false, step = 1, folderError = true) }
                 }
             }
             is OnboardingAction.IcsPicked -> importIcs(action.text)
             OnboardingAction.Back -> _state.update {
                 // Events already imported would stay behind in a folder the user then leaves.
-                if (it.step != 2 || it.import is ImportStatus.Imported || it.import is ImportStatus.Importing) it
-                else it.copy(step = 1, import = ImportStatus.Idle)
+                if (it.step != 2 || it.import is ImportStatus.Imported || it.import is ImportStatus.Importing) it.copy(folderError = false)
+                else it.copy(step = 1, import = ImportStatus.Idle, folderError = false)
             }
             OnboardingAction.Finish -> _state.update { it.copy(finished = true) }
         }

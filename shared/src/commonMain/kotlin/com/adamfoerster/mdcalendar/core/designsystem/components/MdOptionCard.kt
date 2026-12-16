@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -30,6 +31,7 @@ fun MdOptionCard(icon: ImageVector, title: String, description: String, onClick:
     val shape = RoundedCornerShape(MdTheme.radii.md)
     Row(
         modifier = modifier
+            .alpha(if (enabled) 1f else MdOnboardingDimens.disabledAlpha)
             .fillMaxWidth()
             .clip(shape)
             .background(c.surfaceElevated)

@@ -200,4 +200,85 @@ class OnboardingViewModelTest {
         assertEquals(1, vm.state.value.step)
         assertFalse(vm.state.value.finished)
     }
+
+    @Test
+    fun `a setFolder failure on pick sets folderError and stays on step 1 without crashing`() {
+        val fake = FakeCalendarRepository().apply { setFolderFailure = IllegalStateException("tree gone") }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://v", "vault"))
+        val s = vm.state.value
+        assertTrue(s.folderError)
+        assertFalse(s.counting)
+        assertEquals(1, s.step)
+        assertNull(s.folder)
+    }
+
+    @Test
+    fun `a count failure on pick sets folderError and stays on step 1 without crashing`() {
+        val fake = FakeCalendarRepository().apply { countFailure = IllegalStateException("boom") }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://v", "vault"))
+        val s = vm.state.value
+        assertTrue(s.folderError)
+        assertFalse(s.counting)
+        assertEquals(1, s.step)
+    }
+
+    @Test
+    fun `a setFolder failure on using the app folder sets folderError and stays on step 1`() {
+        val fake = FakeCalendarRepository().apply { setFolderFailure = IllegalStateException("nope") }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.UseAppFolder)
+        val s = vm.state.value
+        assertTrue(s.folderError)
+        assertFalse(s.counting)
+        assertEquals(1, s.step)
+        assertNull(s.folder)
+    }
+
+    @Test
+    fun `a later successful pick clears folderError`() {
+        val fake = FakeCalendarRepository().apply { setFolderFailure = IllegalStateException("x"); noteCounts["content://v"] = 3 }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://v", "vault"))
+        assertTrue(vm.state.value.folderError)
+        fake.setFolderFailure = null
+        vm.onAction(OnboardingAction.FolderPicked("content://v", "vault"))
+        assertFalse(vm.state.value.folderError)
+        assertEquals(2, vm.state.value.step)
+    }
+
+    @Test
+    fun `a later successful app folder choice clears folderError`() {
+        val fake = FakeCalendarRepository().apply { setFolderFailure = IllegalStateException("x") }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.UseAppFolder)
+        assertTrue(vm.state.value.folderError)
+        fake.setFolderFailure = null
+        vm.onAction(OnboardingAction.UseAppFolder)
+        assertFalse(vm.state.value.folderError)
+        assertEquals(2, vm.state.value.step)
+    }
+
+    @Test
+    fun `back clears folderError`() {
+        val fake = FakeCalendarRepository().apply { setFolderFailure = IllegalStateException("x") }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.UseAppFolder)
+        assertTrue(vm.state.value.folderError)
+        vm.onAction(OnboardingAction.Back)
+        assertFalse(vm.state.value.folderError)
+        assertEquals(1, vm.state.value.step)
+    }
+
+    @Test
+    fun `cancellation while counting is rethrown to the scope and counting is reset`() {
+        val fake = FakeCalendarRepository().apply { countFailure = kotlinx.coroutines.CancellationException("cancelled") }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://v", "vault"))
+        val s = vm.state.value
+        assertFalse(s.counting)
+        assertFalse(s.folderError)
+        assertEquals(1, s.step)
+    }
 }

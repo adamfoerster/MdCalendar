@@ -34,6 +34,8 @@ data class OnboardingState(
     val finished: Boolean = false,
     /** True from FolderPicked until the note count ends; the folder cards are disabled meanwhile. */
     val counting: Boolean = false,
+    /** Choosing the folder failed; step 1 shows an error. Cleared by the next success or Back. */
+    val folderError: Boolean = false,
 )
 
 sealed interface OnboardingAction {

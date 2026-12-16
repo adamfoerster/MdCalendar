@@ -5,6 +5,12 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-16
+
+### Fixed
+- Welcome screen: the folder option cards are dimmed and a "counting notes" text shows while the chosen folder is read, so a tap during a slow count no longer seems ignored.
+- An error thrown while choosing a folder (`setFolder`) no longer crashes the app; step 1 stays and shows an error message.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

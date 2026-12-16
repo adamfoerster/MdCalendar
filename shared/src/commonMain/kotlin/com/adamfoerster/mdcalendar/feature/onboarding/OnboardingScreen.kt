@@ -86,7 +86,7 @@ private fun PhoneOnboarding(
                     Spacer12()
                     Text(t.bodyPhone, style = MdTheme.type.body, color = c.textMuted)
                 }
-                Step1Options(!state.counting, onPickFolder, onAction)
+                Step1Options(state, onPickFolder, onAction)
                 Column(verticalArrangement = Arrangement.spacedBy(MdTheme.spacing.s2)) {
                     Text(t.howSaved, style = MdTheme.type.label, color = c.text)
                     MdCodeBox(t.fileTreeExample)
@@ -190,7 +190,7 @@ private fun DesktopOnboarding(
                         Spacer12()
                         Text(t.bodyDesktop, style = MdTheme.type.body, color = c.textMuted)
                     }
-                    Step1Options(!state.counting, onPickFolder, onAction)
+                    Step1Options(state, onPickFolder, onAction)
                     MdAlert(MdAlertKind.Info, t.emptyFolderOk)
                 } else {
                     Step2Content(state, onPickIcs, blockButton = false)
@@ -211,12 +211,15 @@ private fun DesktopOnboarding(
 }
 
 @Composable
-private fun Step1Options(enabled: Boolean, onPickFolder: () -> Unit, onAction: (OnboardingAction) -> Unit) {
+private fun Step1Options(state: OnboardingState, onPickFolder: () -> Unit, onAction: (OnboardingAction) -> Unit) {
     val t = strings.onboarding
+    val enabled = !state.counting
     Column(verticalArrangement = Arrangement.spacedBy(MdTheme.spacing.s2)) {
+        if (state.folderError) MdAlert(MdAlertKind.Error, t.folderFailed)
         Text(t.whereLabel, style = MdTheme.type.label, color = MdTheme.colors.text)
         MdOptionCard(MdIcons.Folder, t.optionPickTitle, t.optionPickDesc, onPickFolder, enabled = enabled)
         MdOptionCard(MdIcons.Folder, t.optionAppTitle, t.optionAppDesc, { onAction(OnboardingAction.UseAppFolder) }, enabled = enabled)
+        if (state.counting) Text(t.counting, style = MdTheme.type.caption, color = MdTheme.colors.textMuted)
     }
 }
 

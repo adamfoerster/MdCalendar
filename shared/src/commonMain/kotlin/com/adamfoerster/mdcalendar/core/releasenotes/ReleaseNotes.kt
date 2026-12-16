@@ -32,6 +32,16 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.1.1",
+            fixes = listOf(
+                LocalizedText(
+                    "On the welcome screen, the folder options now look dimmed and show a message while your notes are being counted, and a folder that cannot be used shows an error instead of closing the app.",
+                    "Na tela de boas-vindas, as opções de pasta ficam esmaecidas e mostram uma mensagem enquanto suas notas são contadas, e uma pasta que não pode ser usada mostra um erro em vez de fechar o app.",
+                    "En la pantalla de bienvenida, las opciones de carpeta se ven atenuadas y muestran un mensaje mientras se cuentan tus notas, y una carpeta que no se puede usar muestra un error en lugar de cerrar la app.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.1.0",
             features = listOf(
                 LocalizedText(
