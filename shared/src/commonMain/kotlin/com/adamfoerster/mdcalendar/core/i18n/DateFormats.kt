@@ -1,5 +1,6 @@
 package com.adamfoerster.mdcalendar.core.i18n
 
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.isoDayNumber
@@ -18,6 +19,20 @@ object DateFormats {
             "month" to common.months[(date.monthNumber - 1) % 12],
             "year" to date.year,
         )
+
+    /** "Tuesday, December 15" (no zero padding). */
+    fun dayHeading(common: CommonStrings, date: LocalDate): String =
+        common.dayHeadingPattern.fill(
+            "weekday" to common.weekdaysLong[date.dayOfWeek.isoDayNumber - 1],
+            "month" to common.monthsInSentence[(date.monthNumber - 1) % 12],
+            "day" to date.day,
+        )
+
+    /** Rotates a Monday-first list so it starts at [firstDay]. */
+    fun weekdayLabels(mondayFirst: List<String>, firstDay: DayOfWeek): List<String> {
+        val start = firstDay.isoDayNumber - 1
+        return mondayFirst.drop(start) + mondayFirst.take(start)
+    }
 
     fun time(dateTime: LocalDateTime): String =
         dateTime.hour.toString().padStart(2, '0') + ":" + dateTime.minute.toString().padStart(2, '0')

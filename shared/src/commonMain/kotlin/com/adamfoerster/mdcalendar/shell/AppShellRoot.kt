@@ -18,6 +18,7 @@ import com.adamfoerster.mdcalendar.feature.calendar.CalendarAction
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarBody
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarDialogs
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarScreen
+import com.adamfoerster.mdcalendar.feature.calendar.CalendarSidebar
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarToolbarNav
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarViewModel
 import com.adamfoerster.mdcalendar.feature.calendar.calendarMessage
@@ -67,6 +68,7 @@ fun AppShellRoot(
             onOpenSettings = { onAppAction(AppAction.OpenSettings) },
             onCloseSearch = { onAppAction(AppAction.Back) },
             toolbarLeading = { CalendarToolbarNav(state, viewModel::onAction) },
+            sidebarContent = { CalendarSidebar(state, viewModel::onAction) },
             calendarContent = {
                 if (form == FormFactor.PHONE) {
                     CalendarScreen(

@@ -1,6 +1,7 @@
 package com.adamfoerster.mdcalendar.feature.calendar
 
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 enum class ViewMode { MONTH, WEEK, DAY }
@@ -15,6 +16,8 @@ data class CalendarState(
     val editing: CalendarEvent? = null,
     /** Nome da pasta ativa; null = pasta padrão do app. */
     val folderLabel: String? = null,
+    /** First weekday of the month grid; Sunday until it becomes a setting. */
+    val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
 ) {
     /** O dia mostrado na visão "Dia". */
     val dayInView: LocalDate get() = selectedDay ?: cursor
@@ -29,6 +32,9 @@ sealed interface CalendarAction {
 
     /** Toque num dia da visão mensal: seleciona, centraliza o cursor e abre a visão "Dia". */
     data class OpenDay(val date: LocalDate) : CalendarAction
+
+    /** Toque num dia da grade mensal: seleciona o dia (e leva o mês dele para a tela) sem trocar de visão. */
+    data class SelectDay(val date: LocalDate) : CalendarAction
     data object NewEvent : CalendarAction
     data class EditEvent(val event: CalendarEvent) : CalendarAction
     data object DismissEditor : CalendarAction

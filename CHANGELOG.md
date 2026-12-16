@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+### Added
+- Month screen from the design handoff (m2/d2). On the phone: a grid with category dots, today and the selected day highlighted, and the selected day's agenda below. On desktop: a month board with event pills and "+N more", and a sidebar with a mini calendar and event counts per category. Weeks start on Sunday.
+
+### Fixed
+- All-day events (and events ending at midnight) no longer also show on the following day in the Month, Week and Day views.
+
 ## [1.1.1] - 2026-12-16
 
 ### Fixed

@@ -168,4 +168,38 @@ class CalendarViewModelTest {
         vm.onAction(CalendarAction.SaveEvent(e))
         assertEquals(listOf(e), vm.state.value.events)
     }
+
+    @Test
+    fun `selecting a day sets cursor and selection, keeps the month view, and new event starts there`() {
+        val vm = vm()
+        vm.onAction(CalendarAction.SelectDay(LocalDate(2026, 12, 20)))
+        val s = vm.state.value
+        assertEquals(LocalDate(2026, 12, 20), s.selectedDay)
+        assertEquals(LocalDate(2026, 12, 20), s.cursor)
+        assertEquals(ViewMode.MONTH, s.viewMode)
+        vm.onAction(CalendarAction.NewEvent)
+        assertEquals(LocalDateTime(2026, 12, 20, 9, 0), vm.state.value.editing?.start)
+    }
+
+    @Test
+    fun `selecting a day in another month moves the visible month`() {
+        val vm = vm()
+        vm.onAction(CalendarAction.SelectDay(LocalDate(2027, 1, 2)))
+        val s = vm.state.value
+        assertEquals(LocalDate(2027, 1, 2), s.cursor)
+        assertEquals(LocalDate(2027, 1, 2), s.selectedDay)
+        assertEquals(ViewMode.MONTH, s.viewMode)
+    }
+
+    @Test
+    fun `month navigation also moves the selected day`() {
+        val vm = vm()
+        vm.onAction(CalendarAction.NextMonth)
+        assertEquals(LocalDate(2027, 1, 15), vm.state.value.cursor)
+        assertEquals(LocalDate(2027, 1, 15), vm.state.value.selectedDay)
+        vm.onAction(CalendarAction.SelectDay(LocalDate(2027, 1, 31)))
+        vm.onAction(CalendarAction.NextMonth)
+        assertEquals(LocalDate(2027, 2, 28), vm.state.value.cursor)
+        assertEquals(LocalDate(2027, 2, 28), vm.state.value.selectedDay)
+    }
 }
