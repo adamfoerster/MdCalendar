@@ -5,6 +5,12 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-16
+
+### Fixed
+- In dark mode on Android, the status- and navigation-bar icons stay dark on the app's light background (they were white and unreadable).
+- With 3-button navigation, the New event button no longer covers the Search tab; it now always sits above the tab bar.
+
 ## [1.4.0] - 2026-12-16
 
 ### Added

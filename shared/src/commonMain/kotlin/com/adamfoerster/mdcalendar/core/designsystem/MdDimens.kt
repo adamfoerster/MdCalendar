@@ -65,7 +65,7 @@ object MdShellDimens {
     val tabBarBottomPad: Dp = 12.dp
     val fabSize: Dp = 56.dp
     val fabEnd: Dp = 16.dp
-    val fabBottom: Dp = 84.dp
+    val fabGap: Dp = 16.dp
     val sidebarWidth: Dp = 264.dp
     val toolbarHeight: Dp = 72.dp
     val searchWidth: Dp = 210.dp

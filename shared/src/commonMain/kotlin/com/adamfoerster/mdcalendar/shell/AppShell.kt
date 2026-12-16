@@ -4,6 +4,7 @@ import com.adamfoerster.mdcalendar.core.presentation.FormFactor
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
  * - [calendarContent]: phone, the page including its own top bar; desktop, the area under the toolbar.
  * - [toolbarLeading] and [sidebarContent]: desktop only.
  * - [systemInsets]: phone only; the status bar the pages start below.
+ * - [navigationInsets]: phone only; the navigation bar the tab bar grows over.
  * - [searchContent]: phone, the Search tab page; desktop, the body of the search modal.
  */
 @Composable
@@ -35,6 +37,7 @@ fun AppShell(
     calendarContent: @Composable () -> Unit,
     searchContent: @Composable () -> Unit,
     systemInsets: WindowInsets = WindowInsets.statusBars,
+    navigationInsets: WindowInsets = WindowInsets.navigationBars,
 ) {
     when (formFactor) {
         FormFactor.PHONE -> PhoneShell(
@@ -43,6 +46,7 @@ fun AppShell(
             onSelectTab = onSelectTab,
             onNewEvent = onNewEvent,
             systemInsets = systemInsets,
+            navigationInsets = navigationInsets,
             page = { if (nav.searchOpen) searchContent() else calendarContent() },
         )
         FormFactor.DESKTOP -> DesktopShell(
