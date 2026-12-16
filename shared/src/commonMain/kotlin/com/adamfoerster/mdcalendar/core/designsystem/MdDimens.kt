@@ -47,6 +47,7 @@ object MdOnboardingDimens {
     val leftTextMaxWidth: Dp = 400.dp
     val stepBarHeight: Dp = 3.dp
     val stepBarGap: Dp = 6.dp
+    val disabledAlpha: Float = 0.45f
     val cardPadV: Dp = 12.dp
     val phoneGap: Dp = 20.dp
     val displaySize: TextUnit = 52.sp

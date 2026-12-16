@@ -107,4 +107,45 @@ class OnboardingScreenshotTest {
         found.assertPixel(1000, 400, colors.surfaceInverse, "left panel")
         assertTrue(found.count(colors.successSoft, 1060..2559, 0..1599) > 2000, "success alert on right panel")
     }
+
+    private fun Bitmap.diff(o: Bitmap): Int {
+        var n = 0
+        for (y in 0 until height) for (x in 0 until width) if (getColor(x, y) != o.getColor(x, y)) n++
+        return n
+    }
+
+    private val counting = OnboardingState(counting = true)
+    private val folderError = OnboardingState(folderError = true)
+
+    @Test
+    fun phone_counting_dims_the_cards_and_adds_text() {
+        val idle = phone("onb-step1-idle-ref-phone", step1, Lang.EN)
+        val busy = phone("onb-counting-phone", counting, Lang.EN)
+        phone("onb-counting-phone-pt", counting, Lang.PT)
+        phone("onb-counting-phone-es", counting, Lang.ES)
+        assertTrue(idle.diff(busy) > 5000, "counting must visibly differ from idle (dimmed cards + text)")
+    }
+
+    @Test
+    fun desktop_counting_dims_the_cards_and_adds_text() {
+        val idle = desktop("onb-step1-idle-ref-desktop", step1)
+        val busy = desktop("onb-counting-desktop", counting)
+        assertTrue(idle.diff(busy) > 5000, "counting must visibly differ from idle")
+    }
+
+    @Test
+    fun phone_folder_error_shows_an_error_alert_on_step1() {
+        val idle = phone("onb-step1-noerr-phone", step1, Lang.EN)
+        val err = phone("onb-folder-error-phone", folderError, Lang.EN)
+        phone("onb-folder-error-phone-pt", folderError, Lang.PT)
+        phone("onb-folder-error-phone-es", folderError, Lang.ES)
+        assertEquals(0, idle.count(colors.errorSoft, 0..779, 0..1687), "no error alert without the error")
+        assertTrue(err.count(colors.errorSoft, 0..779, 0..1687) > 2000, "error alert background")
+    }
+
+    @Test
+    fun desktop_folder_error_shows_an_error_alert_on_step1() {
+        val err = desktop("onb-folder-error-desktop", folderError)
+        assertTrue(err.count(colors.errorSoft, 1060..2559, 0..1599) > 2000, "error alert on right panel")
+    }
 }
