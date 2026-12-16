@@ -54,6 +54,8 @@ MdCalendar/
 - **Data principles** (MDSUITE.md §1): the Markdown folder is the source of truth; reading is lenient (a note that cannot be
   decoded is skipped, never fatal); writing is canonical. `MarkdownCodec.idFromFile` is the only place that knows the
   `<date>_<slug>__<id>.md` file name layout.
+- **Vault format 2** (1.0.0): a note is YAML frontmatter (`start`, `end`, `allDay`, `location`, `category`) + `# Title` + description.
+  Unknown keys are preserved verbatim (`CalendarEvent.extraFrontmatter`). The `- Início:` bullet format is legacy, read-only.
 - Event files are matched to events by **id** (`idFromFile`), never by `endsWith`.
 
 ## Commits
@@ -98,6 +100,7 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
 
 ## Notes & gotchas
 
+- All-day events store `end` as the inclusive last day in the file; the domain keeps `end` exclusive (last day + 1 at 00:00).
 - `kotlinx-datetime` 0.7: `Instant`/`Clock` live in `kotlin.time` and are still experimental — both modules opt in to `kotlin.time.ExperimentalTime`.
   Date arithmetic helpers (`plusDays`, `plusMonths`, …) are in `core/domain/datetime/DateExt.kt`.
 - Files are created with a generic MIME type (`application/octet-stream`): with `text/markdown` some providers append a second

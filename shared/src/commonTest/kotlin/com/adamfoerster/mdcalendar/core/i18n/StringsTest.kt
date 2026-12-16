@@ -82,4 +82,21 @@ class StringsTest {
         assertEquals("Buscar", PortugueseStrings.shell.tabSearch)
         assertEquals("Buscar", SpanishStrings.shell.tabSearch)
     }
+
+    @Test
+    fun category_strings_are_translated() {
+        fun names(s: Strings) = listOf(s.category.label, s.category.none, s.category.work, s.category.family, s.category.study, s.category.personal)
+        assertEquals(listOf("Category", "No category", "Work", "Family", "Study", "Personal"), names(EnglishStrings))
+        assertEquals(listOf("Categoria", "Sem categoria", "Trabalho", "Família", "Estudo", "Pessoal"), names(PortugueseStrings))
+        assertEquals(listOf("Categoría", "Sin categoría", "Trabajo", "Familia", "Estudio", "Personal"), names(SpanishStrings))
+    }
+
+    @Test
+    fun category_strings_resolve_per_category() {
+        val c = EnglishStrings.category
+        assertEquals(
+            listOf("Work", "Family", "Study", "Personal"),
+            com.adamfoerster.mdcalendar.core.domain.EventCategory.entries.map { c.of(it) },
+        )
+    }
 }

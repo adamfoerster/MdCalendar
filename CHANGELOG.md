@@ -5,6 +5,19 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-15
+
+### Changed
+- **Breaking (vault format 2):** event notes now keep their data in YAML frontmatter (`start`, `end`, `allDay`, `location`, `category`) instead of the `- Início` / `- Fim` / `- Dia inteiro` / `- Local` bullets. 1.0.0 still reads every old note and rewrites a note in the new form only when it is saved (no bulk migration). Versions <= 0.4.0 cannot read notes written by 1.0.0 (they skip them), and if an older app re-saves a note it drops data it does not know, so update every device that shares the folder.
+- All-day events store `start` as a date and `end` as the inclusive last day (only when it spans several days).
+- `versionCode` is now 10000 (MAJOR * 10000).
+
+### Added
+- Event categories: Work, Family, Study, Personal (frontmatter key `category: work|family|study|personal`; Portuguese/Spanish names are accepted on read). An event with none is uncategorised.
+- Unknown frontmatter keys and prose are preserved verbatim when a note is edited and saved (closes backlog G6).
+- `.ics` import maps `CATEGORIES` to a category; labels that match none are written into the note unchanged as `category: "<label>"` (or a list).
+- Category chips in the event editor.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added

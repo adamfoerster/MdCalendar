@@ -9,15 +9,30 @@ A calendar whose events are plain **Markdown files** you own. Part of the MdSuit
 
 ## Event file format
 
-```markdown
-# Dentist
+Vault format 2 (1.0.0): YAML frontmatter, shown by Obsidian as properties.
 
-- Início: 2026-12-15 09:00
-- Fim: 2026-12-15 10:30
-- Local: Room 1
+```markdown
+---
+start: 2026-12-15T09:00
+end: 2026-12-15T10:30
+location: "Room 1"
+category: work
+---
+# Dentist
 
 Bring the x-rays.
 ```
+
+| key | meaning |
+|---|---|
+| `start` | `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event |
+| `end` | `YYYY-MM-DDTHH:mm`; for all-day events the inclusive last day, only when it spans several days |
+| `allDay` | `true` for all-day events |
+| `location` | optional, a quoted string |
+| `category` | optional: `work`, `family`, `study` or `personal` |
+
+Other keys are kept as they are. Old notes (`- Início:` / `- Fim:` bullets, 0.4.0 and older) are still read and are rewritten in
+the new form when saved. **Versions up to 0.4.0 cannot read format 2 notes**, so update every device that shares the folder.
 
 File name: `<yyyy-MM-dd>_<slug>__<id>.md`. A note that cannot be read is skipped, never fatal.
 

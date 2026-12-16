@@ -80,4 +80,31 @@ class IcsParserTest {
         )
         assertEquals(listOf("A", "B"), IcsParser.parse(text).events.map { it.title })
     }
+
+    private fun cats(vararg lines: String) =
+        IcsParser.parse(ics(*(listOf("BEGIN:VEVENT", "DTSTART:20261215T090000", "SUMMARY:A") + lines + "END:VEVENT").toTypedArray())).events.single().categories
+
+    @Test
+    fun `a single category is read`() = assertEquals(listOf("Work"), cats("CATEGORIES:Work"))
+
+    @Test
+    fun `categories are split on commas`() = assertEquals(listOf("Meeting", "Trabalho"), cats("CATEGORIES:Meeting,Trabalho"))
+
+    @Test
+    fun `several category lines are joined in order`() = assertEquals(listOf("A", "B"), cats("CATEGORIES:A", "CATEGORIES:B"))
+
+    @Test
+    fun `an escaped comma stays inside one category`() = assertEquals(listOf("Rock, Pop"), cats("CATEGORIES:Rock\\, Pop"))
+
+    @Test
+    fun `no CATEGORIES line gives an empty list`() = assertEquals(emptyList(), cats())
+
+    @Test
+    fun `categories do not leak into the next event`() {
+        val text = ics(
+            "BEGIN:VEVENT", "DTSTART:20261215T090000", "SUMMARY:A", "CATEGORIES:Work", "END:VEVENT",
+            "BEGIN:VEVENT", "DTSTART:20261216T090000", "SUMMARY:B", "END:VEVENT",
+        )
+        assertEquals(listOf(listOf("Work"), emptyList()), IcsParser.parse(text).events.map { it.categories })
+    }
 }

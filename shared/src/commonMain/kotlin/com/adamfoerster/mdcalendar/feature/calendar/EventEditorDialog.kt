@@ -1,6 +1,18 @@
 package com.adamfoerster.mdcalendar.feature.calendar
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
+import com.adamfoerster.mdcalendar.core.domain.EventCategory
+import com.adamfoerster.mdcalendar.core.presentation.tone
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
 import com.adamfoerster.mdcalendar.core.i18n.DateFormats
 import com.adamfoerster.mdcalendar.core.i18n.strings
@@ -55,6 +70,7 @@ fun EventEditorDialog(
     var allDay by remember { mutableStateOf(event.allDay) }
     var location by remember { mutableStateOf(event.location ?: "") }
     var description by remember { mutableStateOf(event.description ?: "") }
+    var category by remember { mutableStateOf(event.category) }
 
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
@@ -108,6 +124,9 @@ fun EventEditorDialog(
                     label = { Text(strings.editor.description) },
                     modifier = Modifier.fillMaxWidth().height(100.dp),
                 )
+                Spacer(Modifier.height(MdTheme.spacing.s2))
+                Text(strings.category.label, style = MaterialTheme.typography.labelMedium)
+                CategoryChips(selected = category, onSelect = { category = it })
                 if (error != null) {
                     Text(if (error == TitleRequired) strings.editor.titleRequired else strings.editor.endBeforeStart, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -142,6 +161,7 @@ fun EventEditorDialog(
                             location = location.trim().takeIf { it.isNotEmpty() },
                             description = description.trim().takeIf { it.isNotEmpty() },
                             allDay = allDay,
+                            category = category,
                         )
                     )
                 },
@@ -186,6 +206,43 @@ fun EventEditorDialog(
             onDismiss = { showEndTime = false },
             onConfirm = { h, m -> showEndTime = false; endTime = "%02d:%02d".format(h, m) },
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CategoryChips(selected: EventCategory?, onSelect: (EventCategory?) -> Unit) {
+    val colors = FilterChipDefaults.filterChipColors(
+        containerColor = MdTheme.colors.surfaceElevated,
+        labelColor = MdTheme.colors.text,
+        selectedContainerColor = MdTheme.colors.selected,
+        selectedLabelColor = MdTheme.colors.text,
+    )
+    @Composable fun border(isSelected: Boolean) = FilterChipDefaults.filterChipBorder(
+        enabled = true, selected = isSelected,
+        borderColor = MdTheme.colors.border, selectedBorderColor = MdTheme.colors.primary,
+    )
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s2),
+            verticalArrangement = Arrangement.spacedBy(MdTheme.spacing.s1),
+        ) {
+            FilterChip(
+                selected = selected == null,
+                onClick = { onSelect(null) },
+                label = { Text(strings.category.none) },
+                colors = colors, border = border(selected == null),
+            )
+            EventCategory.entries.forEach { c ->
+                FilterChip(
+                    selected = selected == c,
+                    onClick = { onSelect(c) },
+                    label = { Text(strings.category.of(c)) },
+                    leadingIcon = { Box(Modifier.size(MdTheme.spacing.s2).background(MdTheme.categories[c.tone()].color, CircleShape)) },
+                    colors = colors, border = border(selected == c),
+                )
+            }
+        }
     }
 }
 

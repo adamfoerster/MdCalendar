@@ -117,4 +117,28 @@ class ShellScreenshotTest {
         // surface * (1 - .52) + scrim(14,20,28) * .52, per channel.
         img.assertPixel(100, 1000, 126, 127, 126, "scrim over sidebar")
     }
+
+    @Test
+    fun editor_shows_the_category_chips() {
+        val e = com.adamfoerster.mdcalendar.core.domain.CalendarEvent(
+            id = "ev-1", title = "Dentista",
+            start = kotlinx.datetime.LocalDateTime(2026, 12, 15, 9, 0), end = kotlinx.datetime.LocalDateTime(2026, 12, 15, 10, 0),
+            category = com.adamfoerster.mdcalendar.core.domain.EventCategory.FAMILY,
+        )
+        fun Bitmap.count(r: Int, g: Int, b: Int): Int {
+            var n = 0
+            for (y in 0 until height) for (x in 0 until width) if (isColor(x, y, r, g, b)) n++
+            return n
+        }
+        for (name in listOf("editor-category-phone" to (390 to 844), "editor-category-desktop" to (1280 to 800))) {
+            val img = renderPng(name.first, name.second.first, name.second.second) {
+                com.adamfoerster.mdcalendar.feature.calendar.EventEditorDialog(e, isNew = false, onDismiss = {}, onSave = {})
+            }
+            assertEquals(name.second.first * 2, img.width)
+            assertTrue(img.count(226, 232, 222) > 300, "${name.first}: selected chip uses the design 'selected' fill")
+            for ((r, g, b) in listOf(Triple(0x1D, 0x42, 0x31), Triple(0x97, 0x7A, 0x43), Triple(0x2B, 0x4A, 0x74), Triple(0x6A, 0x21, 0x31))) {
+                assertTrue(img.count(r, g, b) > 10, "${name.first}: category dot ($r,$g,$b) is drawn")
+            }
+        }
+    }
 }

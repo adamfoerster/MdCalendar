@@ -32,6 +32,21 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.0.0",
+            features = listOf(
+                LocalizedText(
+                    "Events can have a category: Work, Family, Study or Personal. Categories from imported .ics calendars are kept.",
+                    "Os eventos podem ter uma categoria: Trabalho, Família, Estudo ou Pessoal. As categorias de calendários .ics importados são mantidas.",
+                    "Los eventos pueden tener una categoría: Trabajo, Familia, Estudio o Personal. Se conservan las categorías de los calendarios .ics importados.",
+                ),
+                LocalizedText(
+                    "Event notes now keep their date, time, place and category as Obsidian properties. Your old notes still open and are updated when you save them. Important: older versions of MdCalendar cannot read the updated notes, so update the app on every device that uses the same folder.",
+                    "As notas dos eventos agora guardam data, hora, local e categoria como propriedades do Obsidian. Suas notas antigas continuam abrindo e são atualizadas quando você as salva. Importante: versões antigas do MdCalendar não leem as notas atualizadas; atualize o app em todos os aparelhos que usam a mesma pasta.",
+                    "Las notas de los eventos ahora guardan fecha, hora, lugar y categoría como propiedades de Obsidian. Tus notas antiguas siguen abriéndose y se actualizan cuando las guardas. Importante: las versiones antiguas de MdCalendar no pueden leer las notas actualizadas; actualiza la app en todos los dispositivos que usen la misma carpeta.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "0.4.0",
             features = listOf(
                 LocalizedText(
