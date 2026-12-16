@@ -9,7 +9,6 @@ import com.adamfoerster.mdcalendar.core.designsystem.MdCalendarTheme
 import com.adamfoerster.mdcalendar.core.i18n.LocalStrings
 import com.adamfoerster.mdcalendar.core.i18n.stringsFor
 import com.adamfoerster.mdcalendar.core.presentation.ReleaseNotesDialog
-import com.adamfoerster.mdcalendar.feature.calendar.CalendarRoot
 import com.adamfoerster.mdcalendar.feature.onboarding.OnboardingRoot
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -24,7 +23,7 @@ fun AppRoot(viewModel: AppViewModel = koinViewModel()) {
             if (!state.onboardingDone) {
                 OnboardingRoot(onFinished = { viewModel.onAction(AppAction.OnboardingCompleted) })
             } else {
-                CalendarRoot(app = state, onAppAction = viewModel::onAction)
+                AppShellRoot(app = state, onAppAction = viewModel::onAction)
                 if (state.releaseNotesVisible) {
                     ReleaseNotesDialog(
                         version = state.version,

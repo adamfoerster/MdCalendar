@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,45 +34,6 @@ import com.adamfoerster.mdcalendar.core.i18n.fill
 import com.adamfoerster.mdcalendar.core.i18n.strings
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
-
-@Composable
-fun ViewModeSelector(state: CalendarState, onAction: (CalendarAction) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ViewModeButton(strings.calendar.viewMonth, state.viewMode == ViewMode.MONTH) { onAction(CalendarAction.SetViewMode(ViewMode.MONTH)) }
-        ViewModeButton(strings.calendar.viewWeek, state.viewMode == ViewMode.WEEK) { onAction(CalendarAction.SetViewMode(ViewMode.WEEK)) }
-        ViewModeButton(strings.calendar.viewDay, state.viewMode == ViewMode.DAY) { onAction(CalendarAction.SetViewMode(ViewMode.DAY)) }
-    }
-}
-
-@Composable
-private fun ViewModeButton(text: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .border(
-                1.dp,
-                if (selected) colors.primary else colors.outlineVariant,
-                MaterialTheme.shapes.small,
-            )
-            .background(
-                if (selected) colors.primaryContainer else Color.Transparent,
-                MaterialTheme.shapes.small,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text,
-            color = if (selected) colors.onPrimaryContainer else colors.onSurface,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        )
-    }
-}
 
 /** Agrupa eventos por dia (considera eventos de vários dias). */
 fun eventsByDay(events: List<CalendarEvent>): Map<LocalDate, List<CalendarEvent>> {

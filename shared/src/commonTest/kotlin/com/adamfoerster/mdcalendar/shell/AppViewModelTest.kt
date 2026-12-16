@@ -64,4 +64,52 @@ class AppViewModelTest {
         vm.onAction(AppAction.OpenReleaseNotes)
         assertTrue(vm.state.value.releaseNotesVisible)
     }
+
+    @Test
+    fun a_new_view_model_has_default_nav() {
+        val vm = vm(FakeSettings())
+        assertEquals(ShellNav(), vm.state.value.nav)
+        assertFalse(vm.state.value.nav.canGoBack)
+    }
+
+    @Test
+    fun selecting_search_opens_it_and_another_tab_closes_it() {
+        val vm = vm(FakeSettings())
+        vm.onAction(AppAction.SelectTab(ShellTab.SEARCH))
+        assertTrue(vm.state.value.nav.searchOpen)
+        vm.onAction(AppAction.SelectTab(ShellTab.MONTH))
+        assertFalse(vm.state.value.nav.searchOpen)
+    }
+
+    @Test
+    fun back_closes_settings_first_then_search() {
+        val vm = vm(FakeSettings())
+        vm.onAction(AppAction.SelectTab(ShellTab.SEARCH))
+        vm.onAction(AppAction.OpenSettings)
+        assertEquals(ShellOverlay.Settings, vm.state.value.nav.overlay)
+        vm.onAction(AppAction.Back)
+        assertEquals(null, vm.state.value.nav.overlay)
+        assertTrue(vm.state.value.nav.searchOpen)
+        vm.onAction(AppAction.Back)
+        assertFalse(vm.state.value.nav.searchOpen)
+        assertFalse(vm.state.value.nav.canGoBack)
+    }
+
+    @Test
+    fun opening_release_notes_closes_settings() {
+        val vm = vm(FakeSettings(onboardingDone = true, lastSeenVersion = "0.2.0"))
+        vm.onAction(AppAction.OpenSettings)
+        vm.onAction(AppAction.OpenReleaseNotes)
+        assertEquals(null, vm.state.value.nav.overlay)
+        assertTrue(vm.state.value.releaseNotesVisible)
+    }
+
+    @Test
+    fun changing_language_keeps_nav() {
+        val vm = vm(FakeSettings())
+        vm.onAction(AppAction.SelectTab(ShellTab.SEARCH))
+        val before = vm.state.value.nav
+        vm.onAction(AppAction.SetLanguage(Lang.ES))
+        assertEquals(before, vm.state.value.nav)
+    }
 }

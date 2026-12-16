@@ -1,0 +1,103 @@
+package com.adamfoerster.mdcalendar.shell
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.adamfoerster.mdcalendar.core.i18n.strings
+import com.adamfoerster.mdcalendar.core.presentation.ObserveAsEvents
+import com.adamfoerster.mdcalendar.core.presentation.PlatformBackHandler
+import com.adamfoerster.mdcalendar.core.presentation.rememberFolderPicker
+import com.adamfoerster.mdcalendar.core.presentation.rememberIcsPicker
+import com.adamfoerster.mdcalendar.feature.calendar.CalendarAction
+import com.adamfoerster.mdcalendar.feature.calendar.CalendarBody
+import com.adamfoerster.mdcalendar.feature.calendar.CalendarDialogs
+import com.adamfoerster.mdcalendar.feature.calendar.CalendarScreen
+import com.adamfoerster.mdcalendar.feature.calendar.CalendarToolbarNav
+import com.adamfoerster.mdcalendar.feature.calendar.CalendarViewModel
+import com.adamfoerster.mdcalendar.feature.calendar.calendarMessage
+import com.adamfoerster.mdcalendar.feature.settings.SettingsDialog
+import kotlinx.coroutines.launch
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * Holds the calendar ViewModel, the platform pickers and the snackbar; picks the phone or desktop shell
+ * from the window size and routes tabs, Settings and Back.
+ */
+@Composable
+fun AppShellRoot(
+    app: AppState,
+    onAppAction: (AppAction) -> Unit,
+    viewModel: CalendarViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val t = strings.calendar
+    val scope = rememberCoroutineScope()
+
+    ObserveAsEvents(viewModel.events) { event ->
+        val message = calendarMessage(event, t)
+        scope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    val pickIcs = rememberIcsPicker { text -> viewModel.onAction(CalendarAction.ImportIcs(text)) }
+    val pickFolder = rememberFolderPicker { folder ->
+        viewModel.onAction(CalendarAction.SetFolder(folder.uri, folder.label))
+    }
+
+    BoxWithConstraints {
+        val form = formFactorFor(maxWidth.value.toInt(), maxHeight.value.toInt())
+        AppShell(
+            formFactor = form,
+            nav = app.nav,
+            viewMode = state.viewMode,
+            folderLabel = state.folderLabel,
+            snackbarHostState = snackbarHostState,
+            onSelectTab = { tab ->
+                onAppAction(AppAction.SelectTab(tab))
+                tab.viewMode?.let { viewModel.onAction(CalendarAction.SetViewMode(it)) }
+            },
+            onNewEvent = { viewModel.onAction(CalendarAction.NewEvent) },
+            onImport = pickIcs,
+            onOpenSettings = { onAppAction(AppAction.OpenSettings) },
+            onCloseSearch = { onAppAction(AppAction.Back) },
+            toolbarLeading = { CalendarToolbarNav(state, viewModel::onAction) },
+            calendarContent = {
+                if (form == FormFactor.PHONE) {
+                    CalendarScreen(
+                        state = state,
+                        onAction = viewModel::onAction,
+                        onImport = pickIcs,
+                        onOpenSettings = { onAppAction(AppAction.OpenSettings) },
+                    )
+                } else {
+                    CalendarBody(state, viewModel::onAction)
+                }
+            },
+            searchContent = { SearchPlaceholder(form) },
+        )
+    }
+
+    CalendarDialogs(state, viewModel::onAction)
+
+    if (app.nav.overlay == ShellOverlay.Settings) {
+        SettingsDialog(
+            folderLabel = state.folderLabel,
+            languageOverride = app.languageOverride,
+            version = app.version,
+            onPickFolder = { onAppAction(AppAction.CloseSettings); pickFolder() },
+            onUseDefaultFolder = {
+                onAppAction(AppAction.CloseSettings)
+                viewModel.onAction(CalendarAction.UseDefaultFolder)
+            },
+            onSetLanguage = { onAppAction(AppAction.SetLanguage(it)) },
+            onOpenReleaseNotes = { onAppAction(AppAction.OpenReleaseNotes) },
+            onDismiss = { onAppAction(AppAction.CloseSettings) },
+        )
+    }
+
+    PlatformBackHandler(enabled = app.nav.canGoBack) { onAppAction(AppAction.Back) }
+}

@@ -1,0 +1,82 @@
+package com.adamfoerster.mdcalendar.shell
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.adamfoerster.mdcalendar.core.designsystem.MdElevation
+import com.adamfoerster.mdcalendar.core.designsystem.MdIcons
+import com.adamfoerster.mdcalendar.core.designsystem.MdShellDimens
+import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
+import com.adamfoerster.mdcalendar.core.designsystem.components.MdTab
+import com.adamfoerster.mdcalendar.core.designsystem.components.MdTabBar
+import com.adamfoerster.mdcalendar.core.i18n.strings
+
+/** Phone: the page, a bottom tab bar (Month / Week / Day / Search) and the "New event" FAB. */
+@Composable
+internal fun PhoneShell(
+    selected: ShellTab,
+    snackbarHostState: SnackbarHostState,
+    onSelectTab: (ShellTab) -> Unit,
+    onNewEvent: () -> Unit,
+    page: @Composable () -> Unit,
+) {
+    val t = strings.shell
+    val tabs = listOf(
+        ShellTab.MONTH to MdTab(MdIcons.Calendar, t.tabMonth),
+        ShellTab.WEEK to MdTab(MdIcons.List, t.tabWeek),
+        ShellTab.DAY to MdTab(MdIcons.Clock, t.tabDay),
+        ShellTab.SEARCH to MdTab(MdIcons.Search, t.tabSearch),
+    )
+    Box(modifier = Modifier.fillMaxSize().background(MdTheme.colors.bg)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f)) {
+                page()
+                SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+            }
+            MdTabBar(
+                items = tabs.map { it.second },
+                selectedIndex = tabs.indexOfFirst { it.first == selected },
+                onSelect = { onSelectTab(tabs[it].first) },
+                label = t.viewsLabel,
+            )
+        }
+        if (selected.showsNewEventButton) {
+            val shape = RoundedCornerShape(MdTheme.radii.md)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = MdShellDimens.fabEnd, bottom = MdShellDimens.fabBottom)
+                    .size(MdShellDimens.fabSize)
+                    .shadow(MdElevation.e2, shape)
+                    .clip(shape)
+                    .background(MdTheme.colors.primary)
+                    .clickable(role = Role.Button, onClick = onNewEvent)
+                    .semantics { contentDescription = t.newEvent },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    MdIcons.Plus,
+                    contentDescription = null,
+                    tint = MdTheme.colors.onPrimary,
+                    modifier = Modifier.size(MdShellDimens.iconLarge),
+                )
+            }
+        }
+    }
+}

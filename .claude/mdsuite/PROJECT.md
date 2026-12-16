@@ -18,6 +18,7 @@
 | Presentation pattern | MVI: `*State`/`*Action`/`*UiEvent`, `*Root` (holds the ViewModel, pickers, snackbar) + `*Screen` (state + `onAction`). Koin `viewModel { }` in `di/Modules.kt`; platform bindings in `shared/androidMain/.../di/PlatformModule.kt` |
 | Android release | `./gradlew :androidApp:bundleRelease :androidApp:assembleRelease` → `androidApp/build/outputs/` |
 | Signing prefix | `mdcalendar` — `androidApp` signs release from `mdcalendar.keystore*` / `mdcalendar.key.*` in `~/.gradle/gradle.properties`; unsigned (UNSIGNED warning) when absent |
+| Screenshots | `./gradlew :shared:desktopTest --tests "*ShellScreenshotTest*" --rerun -PscreensDir=<dir>` |
 | Windows installer | `:desktopApp:windowsMsi` → `.msi` (per-user, WiX 3 required); no .exe/.dmg yet |
 | Site page | `../obsidian/90. Assets/reinoeterno.online/MdCalendar - novidades.md` (create on the first release) |
 

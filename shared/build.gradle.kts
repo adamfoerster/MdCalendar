@@ -91,6 +91,11 @@ kotlin {
                 implementation(libs.koin.android)
             }
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(compose.desktop.currentOs)
+            }
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinxCoroutinesTest)
@@ -108,4 +113,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.adamfoerster.mdcalendar.resources"
+}
+
+/** `desktopTest` renders the shell offscreen to PNGs; `-PscreensDir=<dir>` redirects the output. */
+tasks.named<Test>("desktopTest") {
+    val screensDir = providers.gradleProperty("screensDir")
+        .orElse(layout.buildDirectory.dir("screens").map { it.asFile.path })
+    systemProperty("mdcalendar.screens.dir", screensDir.get())
 }
