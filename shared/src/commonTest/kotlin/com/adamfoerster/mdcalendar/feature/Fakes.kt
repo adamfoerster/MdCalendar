@@ -3,6 +3,7 @@ package com.adamfoerster.mdcalendar.feature
 import com.adamfoerster.mdcalendar.core.domain.AppSettings
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.CalendarRepository
+import kotlinx.coroutines.CompletableDeferred
 
 class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : CalendarRepository {
     val stored = initial.toMutableList()
@@ -10,6 +11,10 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
     var importResult = 0
     var failSave = false
     var imports = mutableListOf<String>()
+    val noteCounts = mutableMapOf<String, Int?>()
+    var importFails = false
+    /** When set, countMarkdownNotes suspends until this is completed (a slow vault count). */
+    var countGate: CompletableDeferred<Unit>? = null
 
     override suspend fun activeFolderLabel(): String? = folder.second
     override suspend fun setFolder(treeUri: String?, label: String?) { folder = treeUri to label }
@@ -22,7 +27,15 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
         return saved
     }
     override suspend fun deleteEvent(event: CalendarEvent) { stored.removeAll { it.id == event.id } }
-    override suspend fun importIcs(text: String): Int { imports += text; return importResult }
+    override suspend fun importIcs(text: String): Int {
+        if (importFails) error("boom")
+        imports += text
+        return importResult
+    }
+    override suspend fun countMarkdownNotes(treeUri: String): Int? {
+        countGate?.await()
+        return noteCounts[treeUri]
+    }
 }
 
 class FakeSettings(

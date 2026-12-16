@@ -25,4 +25,11 @@ interface CalendarRepository {
 
     /** Importa eventos de um conteúdo iCalendar (.ics); retorna quantos foram importados. */
     suspend fun importIcs(text: String): Int
+
+    /**
+     * Counts the `*.md` files under [treeUri], recursively, skipping folders whose name starts with `.`.
+     * Returns null when the folder is missing or cannot be listed. Never throws, never writes and never
+     * changes the active folder.
+     */
+    suspend fun countMarkdownNotes(treeUri: String): Int?
 }

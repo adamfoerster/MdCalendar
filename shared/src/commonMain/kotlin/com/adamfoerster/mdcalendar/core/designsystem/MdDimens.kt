@@ -2,7 +2,9 @@ package com.adamfoerster.mdcalendar.core.designsystem
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Immutable
 data class MdSpacing(
@@ -35,6 +37,25 @@ object MdDurations {
     const val FAST = 140
     const val BASE = 220
     const val SLOW = 320
+}
+
+/** Fixed measurements of the onboarding screens (m1 / d1). */
+object MdOnboardingDimens {
+    val splitLeftWidth: Dp = 520.dp
+    val formWidth: Dp = 480.dp
+    val ruleWidth: Dp = 72.dp
+    val leftTextMaxWidth: Dp = 400.dp
+    val stepBarHeight: Dp = 3.dp
+    val stepBarGap: Dp = 6.dp
+    val cardPadV: Dp = 12.dp
+    val phoneGap: Dp = 20.dp
+    val displaySize: TextUnit = 52.sp
+    val displayLine: TextUnit = 56.sp
+    val titleSize: TextUnit = 40.sp
+    val titleLine: TextUnit = 46.sp
+    val codeSize: TextUnit = 12.sp
+    val codeSizeInverse: TextUnit = 13.sp
+    val codeLine: TextUnit = 19.sp
 }
 
 /** Fixed measurements of the app shell (phone tab bar + FAB, desktop sidebar + toolbar). */

@@ -91,7 +91,7 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
 | Install on a device/emulator | `./gradlew :androidApp:installDebug` |
 | Unit tests | `./gradlew :shared:testDebugUnitTest` |
 | Full gate | `./gradlew verify` |
-| Render screenshots | `./gradlew :shared:desktopTest --tests "*ShellScreenshotTest*" --rerun -PscreensDir=<dir>` |
+| Render screenshots | `./gradlew :shared:desktopTest --tests "*ScreenshotTest*" --rerun -PscreensDir=<dir>` |
 | Windows installer (.msi, per-user) | `./gradlew :desktopApp:windowsMsi` |
 | Run the desktop app | `./gradlew :desktopApp:run` |
 | Signed Android release | `./gradlew :androidApp:bundleRelease :androidApp:assembleRelease` (needs `mdcalendar.*` properties in `~/.gradle/gradle.properties`; unsigned otherwise) |
@@ -114,4 +114,4 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
 - Windows: `./gradlew :desktopApp:windowsMsi` → `desktopApp/build/windows/MdCalendar-<version>.msi`, per-user install (no admin).
   `jpackage` needs the WiX Toolset 3 on `PATH`. The `upgradeUuid` in `desktopApp/build.gradle.kts` must never change.
 - Design tokens (`MdTheme.colors/type/spacing/radii/borders/categories`, `MdShellDimens`) are the only colours and dp values allowed in screens; no raw hex.
-- Screens are checked by rendering them offscreen to PNGs (`:shared:desktopTest`, `ShellScreenshotTest`); fonts (Newsreader, IBM Plex, SIL OFL) are compose resources.
+- Screens are checked by rendering them offscreen to PNGs (`:shared:desktopTest`, `*ScreenshotTest`); fonts (Newsreader, IBM Plex, SIL OFL) are compose resources.

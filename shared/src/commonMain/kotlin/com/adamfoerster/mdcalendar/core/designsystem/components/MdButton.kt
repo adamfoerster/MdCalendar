@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,6 +40,7 @@ fun MdButton(
     size: MdButtonSize = MdButtonSize.Md,
     block: Boolean = false,
     leadingIcon: ImageVector? = null,
+    enabled: Boolean = true,
 ) {
     val c = MdTheme.colors
     val shape = RoundedCornerShape(MdTheme.radii.sm)
@@ -66,11 +68,12 @@ fun MdButton(
     Row(
         modifier = modifier
             .then(if (block) Modifier.fillMaxWidth() else Modifier)
+            .alpha(if (enabled) 1f else 0.45f)
             .height(height)
             .clip(shape)
             .background(background)
             .border(BorderStroke(MdTheme.borders.hairline, borderColor), shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = horizontal),
         horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s2, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

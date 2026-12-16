@@ -32,6 +32,16 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.1.0",
+            features = listOf(
+                LocalizedText(
+                    "New welcome screen: choose where your events are saved (any folder on your device or the app's own folder), see how each event is stored, and bring in events from another calendar with an .ics file.",
+                    "Nova tela de boas-vindas: escolha onde seus eventos ficam (qualquer pasta do dispositivo ou a pasta do próprio app), veja como cada evento é salvo e traga eventos de outro calendário com um arquivo .ics.",
+                    "Nueva pantalla de bienvenida: elige dónde se guardan tus eventos (cualquier carpeta del dispositivo o la carpeta de la propia app), mira cómo se guarda cada evento y trae eventos de otro calendario con un archivo .ics.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.0.0",
             features = listOf(
                 LocalizedText(

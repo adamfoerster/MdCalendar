@@ -1,6 +1,8 @@
 package com.adamfoerster.mdcalendar.shell
 
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
+import com.adamfoerster.mdcalendar.core.presentation.FormFactor
+import com.adamfoerster.mdcalendar.core.presentation.formFactorFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
