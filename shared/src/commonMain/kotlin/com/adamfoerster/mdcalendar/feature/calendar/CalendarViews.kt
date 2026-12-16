@@ -1,7 +1,5 @@
 package com.adamfoerster.mdcalendar.feature.calendar
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -27,86 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
-import com.adamfoerster.mdcalendar.core.domain.datetime.minusDays
-import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
 import com.adamfoerster.mdcalendar.core.i18n.DateFormats
-import com.adamfoerster.mdcalendar.core.i18n.fill
 import com.adamfoerster.mdcalendar.core.i18n.strings
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
-
-@Composable
-fun WeekView(state: CalendarState, onAction: (CalendarAction) -> Unit) {
-    val byDay = remember(state.events) { eventsByDay(state.events) }
-    val cursor = state.cursor
-    // segunda-feira da semana do cursor
-    val monday = cursor.minusDays(cursor.dayOfWeek.isoDayNumber - 1)
-    val today = state.today
-
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item {
-            Text(
-                strings.calendar.weekOf.fill(
-                    "from" to DateFormats.fullDate(strings.common, monday),
-                    "to" to DateFormats.fullDate(strings.common, monday.plusDays(6)),
-                ),
-                modifier = Modifier.padding(16.dp),
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        items((0..6).toList()) { i ->
-            val date = monday.plusDays(i)
-            WeekRow(date, byDay[date].orEmpty(), onAction, isToday = date == today)
-        }
-    }
-}
-
-@Composable
-private fun WeekRow(date: LocalDate, events: List<CalendarEvent>, onAction: (CalendarAction) -> Unit, isToday: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    OutlinedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onAction(CalendarAction.OpenDay(date)) }
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                DateFormats.dayOfWeekShort(strings.common, date),
-                modifier = Modifier.width(48.dp),
-                color = if (isToday) colors.primary else colors.onSurfaceVariant,
-                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-            )
-            Text(
-                "%02d".format(date.dayOfMonth),
-                modifier = Modifier.width(32.dp),
-                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-            )
-            if (events.isEmpty()) {
-                Text("—", color = colors.onSurfaceVariant)
-            } else {
-                Column {
-                    events.take(3).forEach { e ->
-                        Text(
-                            buildString {
-                                if (!e.allDay) append(DateFormats.time(e.start))
-                                append(" ")
-                                append(e.title)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    if (events.size > 3) Text("+${events.size - 3}", style = MaterialTheme.typography.labelSmall)
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun DayView(state: CalendarState, onAction: (CalendarAction) -> Unit) {

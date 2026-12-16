@@ -40,8 +40,9 @@ import com.adamfoerster.mdcalendar.core.presentation.categoryColors
 @Composable
 fun ColumnScope.CalendarSidebar(state: CalendarState, onAction: (CalendarAction) -> Unit) {
     val c = MdTheme.colors
-    val grid = remember(state.cursor, state.dayInView, state.today, state.events, state.firstDayOfWeek) {
-        buildMonthGrid(state.cursor, state.today, state.dayInView, state.firstDayOfWeek, state.events)
+    val grid = remember(state.cursor, state.dayInView, state.today, state.events, state.firstDayOfWeek, state.viewMode) {
+        val selectedDays = if (state.viewMode == ViewMode.WEEK) weekDates(state) else setOf(state.dayInView)
+        buildMonthGrid(state.cursor, state.today, state.dayInView, state.firstDayOfWeek, state.events, selectedDays)
     }
     val counts = remember(state.events) { categoryCounts(state.events) }
     Column(

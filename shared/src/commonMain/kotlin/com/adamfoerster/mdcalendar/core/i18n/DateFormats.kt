@@ -28,6 +28,34 @@ object DateFormats {
             "day" to date.day,
         )
 
+    /** "13 – 19 dez" / "Dec 13 – 19, 2026": a week, with the year when [withYear]. */
+    fun weekRange(common: CommonStrings, from: LocalDate, to: LocalDate, withYear: Boolean): String {
+        val sameMonth = from.year == to.year && from.monthNumber == to.monthNumber
+        val range = if (sameMonth) {
+            common.weekRangeSameMonth.fill(
+                "from" to from.day, "to" to to.day, "month" to common.monthsShort[(from.monthNumber - 1) % 12],
+            )
+        } else {
+            val a = shortDate(common, from)
+            val b = shortDate(common, to)
+            if (withYear && from.year != to.year) {
+                return common.rangePattern.fill(
+                    "from" to common.withYearPattern.fill("date" to a, "year" to from.year),
+                    "to" to common.withYearPattern.fill("date" to b, "year" to to.year),
+                )
+            }
+            common.rangePattern.fill("from" to a, "to" to b)
+        }
+        return if (withYear) common.withYearPattern.fill("date" to range, "year" to to.year) else range
+    }
+
+    /** "Domingo, 13": the weekday and the day of the month. */
+    fun weekdayDay(common: CommonStrings, date: LocalDate): String =
+        common.weekdayDayPattern.fill("weekday" to common.weekdaysLong[date.dayOfWeek.isoDayNumber - 1], "day" to date.day)
+
+    private fun shortDate(common: CommonStrings, date: LocalDate): String =
+        common.shortDatePattern.fill("day" to date.day, "month" to common.monthsShort[(date.monthNumber - 1) % 12])
+
     /** Rotates a Monday-first list so it starts at [firstDay]. */
     fun weekdayLabels(mondayFirst: List<String>, firstDay: DayOfWeek): List<String> {
         val start = firstDay.isoDayNumber - 1

@@ -1,6 +1,7 @@
 package com.adamfoerster.mdcalendar.feature
 
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
+import com.adamfoerster.mdcalendar.core.domain.CurrentTime
 import com.adamfoerster.mdcalendar.core.domain.Today
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarAction
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarUiEvent
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -24,7 +26,10 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModelTest {
-    private val today = Today { LocalDate(2026, 12, 15) }
+    private var clockDate = LocalDate(2026, 12, 15)
+    private var clockTime = LocalTime(15, 23)
+    private val today = Today { clockDate }
+    private val currentTime = CurrentTime { clockTime }
     private val ev = CalendarEvent(
         id = "ev-a", title = "A",
         start = LocalDateTime(2026, 12, 15, 9, 0), end = LocalDateTime(2026, 12, 15, 10, 0),
@@ -33,7 +38,7 @@ class CalendarViewModelTest {
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm(repo: FakeCalendarRepository = FakeCalendarRepository()) = CalendarViewModel(repo, today)
+    private fun vm(repo: FakeCalendarRepository = FakeCalendarRepository()) = CalendarViewModel(repo, today, currentTime)
 
     @Test
     fun `starts on today in month view and loads the events`() {
@@ -201,5 +206,60 @@ class CalendarViewModelTest {
         vm.onAction(CalendarAction.NextMonth)
         assertEquals(LocalDate(2027, 2, 28), vm.state.value.cursor)
         assertEquals(LocalDate(2027, 2, 28), vm.state.value.selectedDay)
+    }
+
+    @Test
+    fun `starts with the current time of day`() {
+        assertEquals(LocalTime(15, 23), vm().state.value.now)
+    }
+
+    @Test
+    fun `next week moves cursor and selection by 7 days and keeps the view mode`() {
+        val vm = vm()
+        vm.onAction(CalendarAction.SetViewMode(ViewMode.WEEK))
+        vm.onAction(CalendarAction.NextWeek)
+        val s = vm.state.value
+        assertEquals(LocalDate(2026, 12, 22), s.cursor)
+        assertEquals(LocalDate(2026, 12, 22), s.selectedDay)
+        assertEquals(ViewMode.WEEK, s.viewMode)
+    }
+
+    @Test
+    fun `previous week twice goes back 14 days`() {
+        val vm = vm()
+        vm.onAction(CalendarAction.PreviousWeek)
+        vm.onAction(CalendarAction.PreviousWeek)
+        assertEquals(LocalDate(2026, 12, 1), vm.state.value.cursor)
+        assertEquals(LocalDate(2026, 12, 1), vm.state.value.selectedDay)
+    }
+
+    @Test
+    fun `next week crosses the year keeping the weekday`() {
+        val vm = vm()
+        vm.onAction(CalendarAction.SelectDay(LocalDate(2026, 12, 29)))
+        vm.onAction(CalendarAction.NextWeek)
+        assertEquals(LocalDate(2027, 1, 5), vm.state.value.cursor)
+        assertEquals(LocalDate(2027, 1, 5), vm.state.value.selectedDay)
+    }
+
+    @Test
+    fun `a new event in the week view starts on the selected day of the new week`() {
+        val vm = vm()
+        vm.onAction(CalendarAction.SetViewMode(ViewMode.WEEK))
+        vm.onAction(CalendarAction.NextWeek)
+        vm.onAction(CalendarAction.NewEvent)
+        assertEquals(LocalDateTime(2026, 12, 22, 9, 0), vm.state.value.editing?.start)
+    }
+
+    @Test
+    fun `tick refreshes today and now without moving the cursor`() {
+        val vm = vm()
+        clockDate = LocalDate(2026, 12, 16)
+        clockTime = LocalTime(0, 1)
+        vm.onAction(CalendarAction.Tick)
+        val s = vm.state.value
+        assertEquals(LocalDate(2026, 12, 16), s.today)
+        assertEquals(LocalTime(0, 1), s.now)
+        assertEquals(LocalDate(2026, 12, 15), s.cursor)
     }
 }

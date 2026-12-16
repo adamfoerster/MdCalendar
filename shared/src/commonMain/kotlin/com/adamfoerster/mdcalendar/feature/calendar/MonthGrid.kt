@@ -61,6 +61,7 @@ fun buildMonthGrid(
     selected: LocalDate,
     firstDayOfWeek: DayOfWeek,
     events: List<CalendarEvent>,
+    selectedDays: Set<LocalDate> = setOf(selected),
 ): MonthGrid {
     val first = LocalDate(cursor.year, cursor.monthNumber, 1)
     val offset = (first.dayOfWeek.isoDayNumber - firstDayOfWeek.isoDayNumber + 7) % 7
@@ -79,7 +80,7 @@ fun buildMonthGrid(
                 date = date,
                 inMonth = inMonth,
                 isToday = date == today,
-                isSelected = date == selected,
+                isSelected = date in selectedDays,
                 events = if (inMonth) byDay[date].orEmpty() else emptyList(),
             )
         }

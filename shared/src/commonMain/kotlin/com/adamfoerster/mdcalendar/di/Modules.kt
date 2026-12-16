@@ -1,5 +1,7 @@
 package com.adamfoerster.mdcalendar.di
 
+import com.adamfoerster.mdcalendar.core.domain.CurrentTime
+import com.adamfoerster.mdcalendar.core.domain.SystemCurrentTime
 import com.adamfoerster.mdcalendar.core.domain.SystemToday
 import com.adamfoerster.mdcalendar.core.domain.Today
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarViewModel
@@ -12,7 +14,8 @@ import org.koin.dsl.module
 /** Everything that doesn't depend on the platform. Platform bindings (repository, settings, locale) live in `platformModule`. */
 val sharedModule: Module = module {
     single<Today> { SystemToday }
-    viewModel { CalendarViewModel(repository = get(), today = get()) }
+    single<CurrentTime> { SystemCurrentTime }
+    viewModel { CalendarViewModel(repository = get(), today = get(), currentTime = get()) }
     viewModel { OnboardingViewModel(repository = get()) }
     viewModel { AppViewModel(settings = get(), systemLanguageTag = get<SystemLanguage>()::tag) }
 }

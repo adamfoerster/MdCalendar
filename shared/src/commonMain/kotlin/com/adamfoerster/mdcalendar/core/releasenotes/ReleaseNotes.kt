@@ -32,6 +32,16 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.3.0",
+            features = listOf(
+                LocalizedText(
+                    "A redesigned Week view: on your phone, see the whole week's agenda under a strip of days; on your computer, see your events on an hourly grid, with all-day events on top and a line marking the current time.",
+                    "Visão de Semana redesenhada: no celular, veja a agenda da semana inteira abaixo de uma faixa com os dias; no computador, veja seus eventos numa grade de horários, com os eventos de dia inteiro no topo e uma linha marcando a hora atual.",
+                    "Vista de Semana rediseñada: en el móvil, ve la agenda de toda la semana bajo una franja con los días; en el ordenador, ve tus eventos en una cuadrícula por horas, con los eventos de todo el día arriba y una línea que marca la hora actual.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.2.0",
             features = listOf(
                 LocalizedText(

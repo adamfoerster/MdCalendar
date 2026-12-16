@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
+### Added
+- Week screen from the design handoff (m3/d3). Phone: a strip of the week's days with category dots and an agenda of all seven days; the title shows the date range and the week number. Desktop: a time grid with an all-day row, events placed by hour and side by side when they overlap, a red line at the current time, and the whole week highlighted in the sidebar mini calendar. Previous/next move a week at a time; the week starts on Sunday.
+
+### Changed
+- `CalendarViewModel` takes a `CurrentTime` port; `CalendarState.now` is refreshed every minute (which also rolls `today` over at midnight).
+
 ## [1.2.0] - 2026-12-16
 
 ### Added

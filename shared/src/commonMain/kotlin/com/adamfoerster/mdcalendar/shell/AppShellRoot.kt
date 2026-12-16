@@ -5,10 +5,16 @@ import com.adamfoerster.mdcalendar.core.presentation.formFactorFor
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.adamfoerster.mdcalendar.core.domain.CurrentTime
+import org.koin.compose.koinInject
 import com.adamfoerster.mdcalendar.core.i18n.strings
 import com.adamfoerster.mdcalendar.core.presentation.ObserveAsEvents
 import com.adamfoerster.mdcalendar.core.presentation.PlatformBackHandler
@@ -23,8 +29,11 @@ import com.adamfoerster.mdcalendar.feature.calendar.CalendarToolbarNav
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarViewModel
 import com.adamfoerster.mdcalendar.feature.calendar.calendarMessage
 import com.adamfoerster.mdcalendar.feature.settings.SettingsDialog
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+
+private const val MINUTE_MILLIS = 60_000L
 
 /**
  * Holds the calendar ViewModel, the platform pickers and the snackbar; picks the phone or desktop shell
@@ -44,6 +53,20 @@ fun AppShellRoot(
     ObserveAsEvents(viewModel.events) { event ->
         val message = calendarMessage(event, t)
         scope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    // Tick when the screen starts and then at every whole minute, while it is started. STARTED, not RESUMED:
+    // on Compose desktop RESUMED means the window is focused, which would freeze the now-line when it is not.
+    val currentTime = koinInject<CurrentTime>()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                viewModel.onAction(CalendarAction.Tick)
+                val t = currentTime()
+                delay(MINUTE_MILLIS - (t.second * 1000L + t.nanosecond / 1_000_000L))
+            }
+        }
     }
 
     val pickIcs = rememberIcsPicker { text -> viewModel.onAction(CalendarAction.ImportIcs(text)) }

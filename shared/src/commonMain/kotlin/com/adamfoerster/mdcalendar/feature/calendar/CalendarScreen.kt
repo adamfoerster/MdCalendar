@@ -20,7 +20,9 @@ import com.adamfoerster.mdcalendar.core.designsystem.components.MdButtonSize
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdButtonVariant
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdIconButton
 import com.adamfoerster.mdcalendar.core.designsystem.components.bottomBorder
+import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
 import com.adamfoerster.mdcalendar.core.i18n.DateFormats
+import com.adamfoerster.mdcalendar.core.i18n.fill
 import com.adamfoerster.mdcalendar.core.i18n.strings
 
 /** Phone calendar page: its own top bar plus the current view. The shell owns the FAB, tab bar and snackbar. */
@@ -33,6 +35,7 @@ fun CalendarScreen(
 ) {
     val t = strings.calendar
     val c = MdTheme.colors
+    val week = state.viewMode == ViewMode.WEEK
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -48,36 +51,69 @@ fun CalendarScreen(
             horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s3)) {
+            if (week) {
+                val first = weekStart(state.dayInView, state.firstDayOfWeek)
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        state.cursor.year.toString(),
+                        DateFormats.weekRange(strings.common, first, first.plusDays(6), withYear = false).uppercase(),
                         style = MdTheme.type.h6,
                         color = c.accentText,
                         maxLines = 1,
                     )
+                    Text(
+                        t.weekNumber.fill("n" to weekNumber(first)),
+                        style = MdTheme.type.h2,
+                        color = c.text,
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s3)) {
+                        Text(
+                            state.cursor.year.toString(),
+                            style = MdTheme.type.h6,
+                            color = c.accentText,
+                            maxLines = 1,
+                        )
+                        MdButton(
+                            text = strings.common.today,
+                            onClick = { onAction(CalendarAction.GoToToday) },
+                            variant = MdButtonVariant.Secondary,
+                            size = MdButtonSize.Sm,
+                        )
+                    }
+                    Text(
+                        strings.common.months[(state.cursor.monthNumber - 1) % 12],
+                        style = MdTheme.type.h2,
+                        color = c.text,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (week) {
                     MdButton(
                         text = strings.common.today,
                         onClick = { onAction(CalendarAction.GoToToday) },
                         variant = MdButtonVariant.Secondary,
                         size = MdButtonSize.Sm,
                     )
+                    MdIconButton(MdIcons.ChevronLeft, t.previousWeek, { onAction(CalendarAction.PreviousWeek) }, small = true)
+                    MdIconButton(MdIcons.ChevronRight, t.nextWeek, { onAction(CalendarAction.NextWeek) }, small = true)
+                } else {
+                    MdIconButton(MdIcons.ChevronLeft, t.previousMonth, { onAction(CalendarAction.PreviousMonth) }, small = true)
+                    MdIconButton(MdIcons.ChevronRight, t.nextMonth, { onAction(CalendarAction.NextMonth) }, small = true)
                 }
-                Text(
-                    strings.common.months[(state.cursor.monthNumber - 1) % 12],
-                    style = MdTheme.type.h2,
-                    color = c.text,
-                    maxLines = 1,
-                )
-            }
-            Row {
-                MdIconButton(MdIcons.ChevronLeft, t.previousMonth, { onAction(CalendarAction.PreviousMonth) }, small = true)
-                MdIconButton(MdIcons.ChevronRight, t.nextMonth, { onAction(CalendarAction.NextMonth) }, small = true)
                 MdIconButton(MdIcons.Upload, t.importIcs, onImport, small = true)
                 MdIconButton(MdIcons.Cog, t.settings, onOpenSettings, small = true)
             }
         }
-        if (state.viewMode == ViewMode.MONTH) PhoneMonthPage(state, onAction) else CalendarBody(state, onAction)
+        when (state.viewMode) {
+            ViewMode.MONTH -> PhoneMonthPage(state, onAction)
+            ViewMode.WEEK -> PhoneWeekPage(state, onAction)
+            ViewMode.DAY -> CalendarBody(state, onAction)
+        }
     }
 }
 
@@ -86,17 +122,23 @@ fun CalendarScreen(
 fun CalendarBody(state: CalendarState, onAction: (CalendarAction) -> Unit) {
     when (state.viewMode) {
         ViewMode.MONTH -> DesktopMonthBoard(state, onAction)
-        ViewMode.WEEK -> WeekView(state, onAction)
+        ViewMode.WEEK -> DesktopWeekBoard(state, onAction)
         ViewMode.DAY -> DayView(state, onAction)
     }
 }
 
-/** Desktop toolbar content: month title, Today and previous/next. */
+/** Desktop toolbar content: the title (month, or the week's range), Today and previous/next. */
 @Composable
 fun RowScope.CalendarToolbarNav(state: CalendarState, onAction: (CalendarAction) -> Unit) {
     val t = strings.calendar
+    val week = state.viewMode == ViewMode.WEEK
+    val first = weekStart(state.dayInView, state.firstDayOfWeek)
     Text(
-        DateFormats.monthTitle(strings.common, state.cursor.year, state.cursor.monthNumber),
+        if (week) {
+            DateFormats.weekRange(strings.common, first, first.plusDays(6), withYear = true)
+        } else {
+            DateFormats.monthTitle(strings.common, state.cursor.year, state.cursor.monthNumber)
+        },
         style = MdTheme.type.h2,
         color = MdTheme.colors.text,
     )
@@ -106,8 +148,13 @@ fun RowScope.CalendarToolbarNav(state: CalendarState, onAction: (CalendarAction)
         variant = MdButtonVariant.Secondary,
         size = MdButtonSize.Sm,
     )
-    MdIconButton(MdIcons.ChevronLeft, t.previousMonth, { onAction(CalendarAction.PreviousMonth) }, small = true)
-    MdIconButton(MdIcons.ChevronRight, t.nextMonth, { onAction(CalendarAction.NextMonth) }, small = true)
+    if (week) {
+        MdIconButton(MdIcons.ChevronLeft, t.previousWeek, { onAction(CalendarAction.PreviousWeek) }, small = true)
+        MdIconButton(MdIcons.ChevronRight, t.nextWeek, { onAction(CalendarAction.NextWeek) }, small = true)
+    } else {
+        MdIconButton(MdIcons.ChevronLeft, t.previousMonth, { onAction(CalendarAction.PreviousMonth) }, small = true)
+        MdIconButton(MdIcons.ChevronRight, t.nextMonth, { onAction(CalendarAction.NextMonth) }, small = true)
+    }
 }
 
 /** The event editor, shown while a event is being created or edited. */

@@ -90,4 +90,12 @@ class MonthGridTest {
         assertEquals(emptyList(), cells[1].events)
         assertEquals(listOf(inside), cells[3].events)
     }
+
+    @Test
+    fun a_set_of_selected_days_marks_exactly_those_cells() {
+        val days = (13..19).map { LocalDate(2026, 12, it) }.toSet()
+        val g = buildMonthGrid(cursor = dec15, today = dec15, selected = dec15, firstDayOfWeek = DayOfWeek.SUNDAY, events = emptyList(), selectedDays = days)
+        val picked = g.weeks.flatten().filter { it.isSelected }.map { it.date }
+        assertEquals((13..19).map { LocalDate(2026, 12, it) }, picked)
+    }
 }
