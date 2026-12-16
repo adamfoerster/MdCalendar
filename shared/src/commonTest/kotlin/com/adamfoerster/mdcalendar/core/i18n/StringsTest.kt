@@ -41,7 +41,8 @@ class StringsTest {
         fun keys(text: String) = placeholder.findAll(text).map { it.value }.toSet()
         val en = EnglishStrings
         val pairs = listOf<(Strings) -> String>(
-            { it.common.monthTitlePattern }, { it.common.fullDatePattern }, { it.calendar.weekOf },
+            { it.common.monthTitlePattern }, { it.common.fullDatePattern }, { it.common.shortDatePattern }, { it.common.weekRangeSameMonth },
+            { it.common.rangePattern }, { it.common.withYearPattern }, { it.common.weekdayDayPattern }, { it.calendar.weekNumber },
             { it.calendar.imported }, { it.onboarding.folderChosen }, { it.settings.folderBody }, { it.settings.version },
         )
         all.forEach { (lang, s) -> pairs.forEach { get -> assertEquals(keys(get(en)), keys(get(s)), "$lang ${get(en)}") } }
@@ -151,5 +152,55 @@ class StringsTest {
             listOf("S", "T", "Q", "Q", "S", "S", "D"),
             DateFormats.weekdayLabels(PortugueseStrings.common.weekdaysNarrow, kotlinx.datetime.DayOfWeek.MONDAY),
         )
+    }
+
+    @Test
+    fun every_language_has_12_short_months_and_the_week_labels() {
+        all.forEach { (lang, s) ->
+            assertEquals(12, s.common.monthsShort.size, "$lang monthsShort")
+            listOf(s.calendar.previousWeek, s.calendar.nextWeek).forEach { assertTrue(it.isNotBlank(), "$lang week label") }
+        }
+        assertEquals("Semana anterior", PortugueseStrings.calendar.previousWeek)
+        assertEquals("Próxima semana", PortugueseStrings.calendar.nextWeek)
+        assertEquals("Previous week", EnglishStrings.calendar.previousWeek)
+        assertEquals("Semana siguiente", SpanishStrings.calendar.nextWeek)
+    }
+
+    @Test
+    fun week_ranges_are_formatted_per_language() {
+        fun r(s: Strings, from: kotlinx.datetime.LocalDate, to: kotlinx.datetime.LocalDate, year: Boolean) = DateFormats.weekRange(s.common, from, to, year)
+        val a = kotlinx.datetime.LocalDate(2026, 12, 13); val b = kotlinx.datetime.LocalDate(2026, 12, 19)
+        assertEquals("13 – 19 dez", r(PortugueseStrings, a, b, false))
+        assertEquals("13 – 19 dez 2026", r(PortugueseStrings, a, b, true))
+        assertEquals("Dec 13 – 19", r(EnglishStrings, a, b, false))
+        assertEquals("Dec 13 – 19, 2026", r(EnglishStrings, a, b, true))
+        assertEquals("13 – 19 dic", r(SpanishStrings, a, b, false))
+        assertEquals("13 – 19 dic 2026", r(SpanishStrings, a, b, true))
+        val c = kotlinx.datetime.LocalDate(2026, 11, 29); val e = kotlinx.datetime.LocalDate(2026, 12, 5)
+        assertEquals("29 nov – 5 dez", r(PortugueseStrings, c, e, false))
+        assertEquals("Nov 29 – Dec 5", r(EnglishStrings, c, e, false))
+        assertEquals("29 nov – 5 dic", r(SpanishStrings, c, e, false))
+        val f = kotlinx.datetime.LocalDate(2026, 12, 27); val g = kotlinx.datetime.LocalDate(2027, 1, 2)
+        assertEquals("27 dez 2026 – 2 jan 2027", r(PortugueseStrings, f, g, true))
+        assertEquals("Dec 27, 2026 – Jan 2, 2027", r(EnglishStrings, f, g, true))
+        assertEquals("27 dic 2026 – 2 ene 2027", r(SpanishStrings, f, g, true))
+    }
+
+    @Test
+    fun weekday_and_day_heading_and_week_number() {
+        val sun = kotlinx.datetime.LocalDate(2026, 12, 13)
+        assertEquals("Domingo, 13", DateFormats.weekdayDay(PortugueseStrings.common, sun))
+        assertEquals("Sunday 13", DateFormats.weekdayDay(EnglishStrings.common, sun))
+        assertEquals("Domingo 13", DateFormats.weekdayDay(SpanishStrings.common, sun))
+        assertEquals("Week 51", EnglishStrings.calendar.weekNumber.fill("n" to 51))
+        assertEquals("Semana 51", PortugueseStrings.calendar.weekNumber.fill("n" to 51))
+        assertEquals("Semana 51", SpanishStrings.calendar.weekNumber.fill("n" to 51))
+    }
+
+    @Test
+    fun all_day_has_a_short_gutter_label_in_every_language() {
+        assertEquals("All day", EnglishStrings.calendar.allDayShort)
+        assertEquals("Dia todo", PortugueseStrings.calendar.allDayShort)
+        assertEquals("Todo el día", SpanishStrings.calendar.allDayShort)
     }
 }

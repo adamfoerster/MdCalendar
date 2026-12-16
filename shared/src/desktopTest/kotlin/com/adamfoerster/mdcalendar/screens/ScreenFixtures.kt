@@ -32,4 +32,29 @@ object ScreenFixtures {
     )
 
     fun state(mode: ViewMode, events: List<CalendarEvent>) = state(mode).copy(events = events)
+
+    /** The d3 week (Dec 13-19 2026) plus an overlapping pair on Dec 17 (15:00-16:00 WORK and 15:30-16:30 uncategorised). */
+    val weekEvents: List<CalendarEvent> = listOf(
+        ev("w1", "Cinema", 13, 10, 0, 11, 30, cat = EventCategory.PERSONAL),
+        ev("w2", "Almoço em família", 13, 12, 30, 14, 0, cat = EventCategory.FAMILY),
+        ev("w3", "Daily", 14, 9, 0, 9, 30, cat = EventCategory.WORK),
+        ev("w4", "Planejamento", 14, 14, 0, 15, 30, cat = EventCategory.WORK),
+        CalendarEvent("w5", "Prazo NFS-e", LocalDateTime(2026, 12, 15, 0, 0), LocalDateTime(2026, 12, 16, 0, 0), allDay = true, category = EventCategory.WORK),
+        ev("w6", "Daily", 15, 9, 0, 9, 30, cat = EventCategory.WORK),
+        ev("w7", "Revisão de PR", 15, 10, 30, 11, 30, cat = EventCategory.WORK),
+        ev("w8", "Academia", 15, 12, 30, 13, 30, cat = EventCategory.PERSONAL),
+        ev("w9", "Foco: importação de ICS", 15, 14, 0, 15, 30, cat = EventCategory.STUDY),
+        ev("w10", "Reunião de pais", 15, 19, 0, 20, 0, cat = EventCategory.FAMILY),
+        ev("w11", "Daily", 16, 9, 0, 9, 30, cat = EventCategory.WORK),
+        ev("w12", "Aula de espanhol", 16, 19, 30, 21, 0, cat = EventCategory.STUDY),
+        ev("w13", "Daily", 17, 9, 0, 9, 30, cat = EventCategory.WORK),
+        ev("w14", "Dentista", 17, 15, 0, 16, 0, cat = EventCategory.WORK),
+        ev("w15", "Sem categoria", 17, 15, 30, 16, 30),
+        CalendarEvent("w16", "Feriado", LocalDateTime(2026, 12, 18, 0, 0), LocalDateTime(2026, 12, 19, 0, 0), allDay = true, category = EventCategory.WORK),
+        ev("w17", "Jantar", 18, 18, 0, 20, 0, cat = EventCategory.FAMILY),
+        ev("w18", "Corrida", 19, 9, 0, 10, 0, cat = EventCategory.PERSONAL),
+    )
+
+    fun weekState(cursor: LocalDate = today, events: List<CalendarEvent> = weekEvents) =
+        state(ViewMode.WEEK, events).copy(cursor = cursor, selectedDay = cursor, now = kotlinx.datetime.LocalTime(15, 23))
 }

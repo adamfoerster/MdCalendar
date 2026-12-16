@@ -110,3 +110,52 @@ object MdMonthDimens {
     val outAlphaMini: Float = 0.6f
     val outBgAlphaDesktop: Float = 0.35f
 }
+
+/** Fixed measurements of the badge component. */
+object MdBadgeDimens {
+    val height: Dp = 22.dp
+}
+
+/** Fixed measurements of the Week screen (m3 phone / d3 desktop). */
+object MdWeekDimens {
+    val hourHeight: Dp = 44.dp
+    val gutterWidth: Dp = 56.dp
+    val hourLabelWidth: Dp = 52.dp
+    val hourLabelPadEnd: Dp = 8.dp
+    val hourLabelNudge: Dp = 8.dp
+    val headerPadTop: Dp = 10.dp
+    val headerPadH: Dp = 8.dp
+    val headerPadBottom: Dp = 8.dp
+    val allDayRowMinHeight: Dp = 36.dp
+    val allDayLabelPadTop: Dp = 10.dp
+    val allDayLabelPadEnd: Dp = 8.dp
+    val allDayCellPadV: Dp = 4.dp
+    val allDayCellPadH: Dp = 6.dp
+    val allDayChipMinHeight: Dp = 24.dp
+    val allDayChipPadV: Dp = 2.dp
+    val allDayChipPadH: Dp = 8.dp
+    val allDayChipTextSize: TextUnit = 12.sp
+    val allDayChipTextLine: TextUnit = 16.sp
+    val blockInsetStart: Dp = 3.dp
+    val blockInsetEnd: Dp = 4.dp
+    val blockGap: Dp = 1.dp
+    val blockBar: Dp = 3.dp
+    val blockPadV: Dp = 3.dp
+    val blockPadH: Dp = 8.dp
+    val compactPadV: Dp = 1.dp
+    val compactPadH: Dp = 6.dp
+    val blockTitleSize: TextUnit = 13.sp
+    val blockTitleLine: TextUnit = 17.sp
+    val compactTitleSize: TextUnit = 12.sp
+    val compactTitleLine: TextUnit = 16.sp
+    val blockTimeSize: TextUnit = 12.sp
+    val blockTimeLine: TextUnit = 16.sp
+    val nowLine: Dp = 2.dp
+    val nowDot: Dp = 8.dp
+    val phoneAgendaRowPadV: Dp = 10.dp
+    val phoneAgendaTitleSize: TextUnit = 15.sp
+    val phoneDayHeadingPadTop: Dp = 16.dp
+    val phoneStripPadBottom: Dp = 4.dp
+    /** A touch target of the "+N more" link in the all-day row. */
+    val moreMinHeight: Dp = 24.dp
+}

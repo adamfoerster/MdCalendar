@@ -111,6 +111,7 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
 - The Compose UI lives in `shared/commonMain`; platform differences are `expect`/`actual` (`rememberFolderPicker`, `rememberIcsPicker`)
   or per-target implementations of the ports (`AndroidCalendarRepository` over SAF, `DesktopCalendarRepository` over `java.io.File`).
   iOS does not exist yet.
+- Current time of day comes from the `CurrentTime` port (`CalendarState.now`, refreshed by `CalendarAction.Tick` every minute from the shell); never read `Clock.System` in screens or ViewModels.
 - Windows: `./gradlew :desktopApp:windowsMsi` → `desktopApp/build/windows/MdCalendar-<version>.msi`, per-user install (no admin).
   `jpackage` needs the WiX Toolset 3 on `PATH`. The `upgradeUuid` in `desktopApp/build.gradle.kts` must never change.
 - Design tokens (`MdTheme.colors/type/spacing/radii/borders/categories`, `MdShellDimens`) are the only colours and dp values allowed in screens; no raw hex.

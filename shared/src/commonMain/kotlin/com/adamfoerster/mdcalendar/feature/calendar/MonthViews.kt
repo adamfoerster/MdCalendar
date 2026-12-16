@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.adamfoerster.mdcalendar.core.designsystem.MdMonthDimens
 import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
+import com.adamfoerster.mdcalendar.core.designsystem.MdWeekDimens
 import com.adamfoerster.mdcalendar.core.designsystem.components.bottomBorder
 import com.adamfoerster.mdcalendar.core.designsystem.components.startBorder
 import com.adamfoerster.mdcalendar.core.designsystem.components.topBorder
@@ -42,6 +43,8 @@ import com.adamfoerster.mdcalendar.core.i18n.DateFormats
 import com.adamfoerster.mdcalendar.core.i18n.fill
 import com.adamfoerster.mdcalendar.core.i18n.strings
 import com.adamfoerster.mdcalendar.core.presentation.categoryColors
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 
 private fun hhmm(t: LocalTime) = t.hour.toString().padStart(2, '0') + ":" + t.minute.toString().padStart(2, '0')
@@ -89,7 +92,7 @@ fun PhoneMonthPage(state: CalendarState, onAction: (CalendarAction) -> Unit) {
 }
 
 @Composable
-private fun PhoneDayCell(cell: MonthCell, onClick: () -> Unit, modifier: Modifier) {
+internal fun PhoneDayCell(cell: MonthCell, onClick: () -> Unit, modifier: Modifier) {
     val c = MdTheme.colors
     val description = DateFormats.dayHeading(strings.common, cell.date)
     Column(
@@ -175,8 +178,9 @@ private fun Agenda(state: CalendarState, onAction: (CalendarAction) -> Unit, mod
     }
 }
 
+/** An agenda line; [compact] (the week agenda) shows the start time only, with tighter padding and a smaller title. */
 @Composable
-private fun AgendaRow(event: CalendarEvent, onClick: () -> Unit) {
+internal fun AgendaRow(event: CalendarEvent, onClick: () -> Unit, compact: Boolean = false, day: LocalDate? = null) {
     val c = MdTheme.colors
     val colors = categoryColors(event.category)
     Row(
@@ -185,19 +189,29 @@ private fun AgendaRow(event: CalendarEvent, onClick: () -> Unit) {
             .height(IntrinsicSize.Min)
             .topBorder(MdTheme.borders.hairline, c.border)
             .clickable(onClick = onClick)
-            .padding(vertical = MdTheme.spacing.s3),
+            .padding(vertical = if (compact) MdWeekDimens.phoneAgendaRowPadV else MdTheme.spacing.s3),
         horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s3),
     ) {
         Column(modifier = Modifier.width(MdMonthDimens.agendaTimeWidth), horizontalAlignment = Alignment.End) {
             if (event.allDay) {
-                Text(strings.calendar.allDay, style = MdTheme.type.caption, color = c.textMuted, textAlign = TextAlign.End)
+                if (compact) {
+                    Text(strings.calendar.allDayShort, style = MdTheme.type.bodySm, fontWeight = FontWeight.Medium, color = c.text, textAlign = TextAlign.End)
+                } else {
+                    Text(strings.calendar.allDay, style = MdTheme.type.caption, color = c.textMuted, textAlign = TextAlign.End)
+                }
             } else {
-                Text(DateFormats.time(event.start), style = MdTheme.type.label, color = c.text)
-                Text(
-                    DateFormats.time(event.end),
-                    style = MdTheme.type.caption.copy(fontSize = MdMonthDimens.agendaEndSize),
-                    color = c.textMuted,
-                )
+                if (compact) {
+                    // A continuation day of a multi-day event starts at 00:00, not at the original start.
+                    val shownStart = if (day != null && event.start.date < day) LocalDateTime(day, LocalTime(0, 0)) else event.start
+                    Text(DateFormats.time(shownStart), style = MdTheme.type.bodySm, fontWeight = FontWeight.Medium, color = c.text)
+                } else {
+                    Text(DateFormats.time(event.start), style = MdTheme.type.label, color = c.text)
+                    Text(
+                        DateFormats.time(event.end),
+                        style = MdTheme.type.caption.copy(fontSize = MdMonthDimens.agendaEndSize),
+                        color = c.textMuted,
+                    )
+                }
             }
         }
         Box(
@@ -209,7 +223,10 @@ private fun AgendaRow(event: CalendarEvent, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 event.title,
-                style = MdTheme.type.body.copy(fontSize = MdMonthDimens.agendaTitleSize, lineHeight = MdMonthDimens.agendaTitleLine),
+                style = MdTheme.type.body.copy(
+                    fontSize = if (compact) MdWeekDimens.phoneAgendaTitleSize else MdMonthDimens.agendaTitleSize,
+                    lineHeight = MdMonthDimens.agendaTitleLine,
+                ),
                 fontWeight = FontWeight.Medium,
                 color = c.text,
             )

@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.adamfoerster.mdcalendar.core.data.markdown.IcsParser
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.CalendarRepository
+import com.adamfoerster.mdcalendar.core.domain.CurrentTime
 import com.adamfoerster.mdcalendar.core.domain.Today
 import com.adamfoerster.mdcalendar.core.domain.datetime.minusMonths
+import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusMonths
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -23,9 +25,10 @@ import kotlinx.datetime.LocalTime
 class CalendarViewModel(
     private val repository: CalendarRepository,
     private val today: Today,
+    private val currentTime: CurrentTime,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(CalendarState(today = today(), cursor = today()))
+    private val _state = MutableStateFlow(CalendarState(today = today(), cursor = today(), now = currentTime()))
     val state: StateFlow<CalendarState> = _state.asStateFlow()
 
     private val _events = Channel<CalendarUiEvent>(Channel.BUFFERED)
@@ -40,6 +43,9 @@ class CalendarViewModel(
             CalendarAction.Refresh -> refresh()
             CalendarAction.PreviousMonth -> _state.update { val c = it.cursor.minusMonths(1); it.copy(cursor = c, selectedDay = c) }
             CalendarAction.NextMonth -> _state.update { val c = it.cursor.plusMonths(1); it.copy(cursor = c, selectedDay = c) }
+            CalendarAction.PreviousWeek -> _state.update { val c = it.cursor.plusDays(-7); it.copy(cursor = c, selectedDay = c) }
+            CalendarAction.NextWeek -> _state.update { val c = it.cursor.plusDays(7); it.copy(cursor = c, selectedDay = c) }
+            CalendarAction.Tick -> _state.update { it.copy(today = today(), now = currentTime()) }
             is CalendarAction.SelectDay -> _state.update { it.copy(selectedDay = action.date, cursor = action.date) }
             CalendarAction.GoToToday -> _state.update {
                 val now = today()

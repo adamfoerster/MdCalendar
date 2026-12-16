@@ -58,6 +58,18 @@ data class CommonStrings(
     val monthsInSentence: List<String>,
     /** `{weekday}` `{month}` `{day}` */
     val dayHeadingPattern: String,
+    /** January first, abbreviated. */
+    val monthsShort: List<String>,
+    /** `{day}` `{month}` */
+    val shortDatePattern: String,
+    /** A week inside one month: `{from}` `{to}` `{month}` */
+    val weekRangeSameMonth: String,
+    /** `{from}` `{to}` */
+    val rangePattern: String,
+    /** `{date}` `{year}` */
+    val withYearPattern: String,
+    /** `{weekday}` `{day}` */
+    val weekdayDayPattern: String,
 )
 
 data class CalendarStrings(
@@ -65,10 +77,14 @@ data class CalendarStrings(
     val nextMonth: String,
     val importIcs: String,
     val settings: String,
-    /** `{from}` `{to}` */
-    val weekOf: String,
+    val previousWeek: String,
+    val nextWeek: String,
+    /** `{n}` */
+    val weekNumber: String,
     val noEventsToday: String,
     val allDay: String,
+    /** Short "all day" for narrow spots (the desktop week gutter). */
+    val allDayShort: String,
     /** `{n}` */
     val moreEvents: String,
     val eventCountOne: String,
@@ -179,15 +195,24 @@ val EnglishStrings = Strings(
             "July", "August", "September", "October", "November", "December",
         ),
         dayHeadingPattern = "{weekday}, {month} {day}",
+        monthsShort = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+        shortDatePattern = "{month} {day}",
+        weekRangeSameMonth = "{month} {from} – {to}",
+        rangePattern = "{from} – {to}",
+        withYearPattern = "{date}, {year}",
+        weekdayDayPattern = "{weekday} {day}",
     ),
     calendar = CalendarStrings(
         previousMonth = "Previous month",
         nextMonth = "Next month",
         importIcs = "Import .ics",
         settings = "Settings",
-        weekOf = "Week of {from} to {to}",
+        previousWeek = "Previous week",
+        nextWeek = "Next week",
+        weekNumber = "Week {n}",
         noEventsToday = "No events on this day",
         allDay = "All day",
+        allDayShort = "All day",
         moreEvents = "+{n} more",
         eventCountOne = "1 event",
         eventCount = "{n} events",
@@ -310,15 +335,24 @@ val PortugueseStrings = Strings(
             "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
         ),
         dayHeadingPattern = "{weekday}, {day} de {month}",
+        monthsShort = listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"),
+        shortDatePattern = "{day} {month}",
+        weekRangeSameMonth = "{from} – {to} {month}",
+        rangePattern = "{from} – {to}",
+        withYearPattern = "{date} {year}",
+        weekdayDayPattern = "{weekday}, {day}",
     ),
     calendar = CalendarStrings(
         previousMonth = "Mês anterior",
         nextMonth = "Próximo mês",
         importIcs = "Importar .ics",
         settings = "Configurações",
-        weekOf = "Semana de {from} a {to}",
+        previousWeek = "Semana anterior",
+        nextWeek = "Próxima semana",
+        weekNumber = "Semana {n}",
         noEventsToday = "Nenhum evento neste dia",
         allDay = "Dia inteiro",
+        allDayShort = "Dia todo",
         moreEvents = "+{n} mais",
         eventCountOne = "1 evento",
         eventCount = "{n} eventos",
@@ -441,15 +475,24 @@ val SpanishStrings = Strings(
             "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
         ),
         dayHeadingPattern = "{weekday}, {day} de {month}",
+        monthsShort = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"),
+        shortDatePattern = "{day} {month}",
+        weekRangeSameMonth = "{from} – {to} {month}",
+        rangePattern = "{from} – {to}",
+        withYearPattern = "{date} {year}",
+        weekdayDayPattern = "{weekday} {day}",
     ),
     calendar = CalendarStrings(
         previousMonth = "Mes anterior",
         nextMonth = "Mes siguiente",
         importIcs = "Importar .ics",
         settings = "Ajustes",
-        weekOf = "Semana del {from} al {to}",
+        previousWeek = "Semana anterior",
+        nextWeek = "Semana siguiente",
+        weekNumber = "Semana {n}",
         noEventsToday = "No hay eventos este día",
         allDay = "Todo el día",
+        allDayShort = "Todo el día",
         moreEvents = "+{n} más",
         eventCountOne = "1 evento",
         eventCount = "{n} eventos",

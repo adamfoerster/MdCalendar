@@ -105,7 +105,9 @@ class ShellScreenshotTest {
             val img = desktop("shell-$name-desktop", mode)
             img.assertSize(2560, 1600)
             img.assertPixel(100, 1000, 247, 242, 232, "$name sidebar")
-            img.assertPixel(1600, 1500, 239, 232, 218, "$name content background")
+            // WEEK is a time grid (hour lines, blocks, now-line): no point is guaranteed to be plain background.
+            // Its layout is pinned in WeekScreenshotTest instead.
+            if (mode != ViewMode.WEEK) img.assertPixel(1600, 1500, 239, 232, 218, "$name content background")
             img.assertPixel(2000, 10, 247, 242, 232, "$name toolbar")
         }
     }

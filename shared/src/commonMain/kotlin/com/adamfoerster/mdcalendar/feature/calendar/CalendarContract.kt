@@ -3,6 +3,7 @@ package com.adamfoerster.mdcalendar.feature.calendar
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 enum class ViewMode { MONTH, WEEK, DAY }
 
@@ -18,6 +19,8 @@ data class CalendarState(
     val folderLabel: String? = null,
     /** First weekday of the month grid; Sunday until it becomes a setting. */
     val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
+    /** Hora do dia atual (linha "agora" da semana); atualizada por [CalendarAction.Tick]. Null = desconhecida. */
+    val now: LocalTime? = null,
 ) {
     /** O dia mostrado na visão "Dia". */
     val dayInView: LocalDate get() = selectedDay ?: cursor
@@ -27,6 +30,11 @@ sealed interface CalendarAction {
     data object Refresh : CalendarAction
     data object PreviousMonth : CalendarAction
     data object NextMonth : CalendarAction
+    data object PreviousWeek : CalendarAction
+    data object NextWeek : CalendarAction
+
+    /** O relógio andou (a cada minuto, pelo shell): atualiza `today` e `now`. */
+    data object Tick : CalendarAction
     data object GoToToday : CalendarAction
     data class SetViewMode(val mode: ViewMode) : CalendarAction
 
