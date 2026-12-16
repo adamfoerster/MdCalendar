@@ -32,6 +32,16 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "0.4.0",
+            features = listOf(
+                LocalizedText(
+                    "A fresh new look, with warmer colours and elegant headings. On your phone, switch between Month, Week, Day and Search from the bar at the bottom; on Windows, use the new sidebar and toolbar. Search is coming soon.",
+                    "Um visual novo, com cores mais quentes e títulos elegantes. No celular, alterne entre Mês, Semana, Dia e Buscar pela barra inferior; no Windows, use a nova barra lateral e a barra de ferramentas. A busca chega em breve.",
+                    "Un aspecto nuevo, con colores más cálidos y títulos elegantes. En el teléfono, cambia entre Mes, Semana, Día y Buscar desde la barra inferior; en Windows, usa la nueva barra lateral y la barra de herramientas. La búsqueda llega pronto.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "0.3.0",
             features = listOf(
                 LocalizedText(

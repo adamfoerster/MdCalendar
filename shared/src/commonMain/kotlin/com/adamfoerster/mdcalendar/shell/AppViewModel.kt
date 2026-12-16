@@ -19,6 +19,7 @@ data class AppState(
     val lang: Lang,
     val releaseNotesVisible: Boolean,
     val version: String = AppVersion.NAME,
+    val nav: ShellNav = ShellNav(),
 )
 
 sealed interface AppAction {
@@ -26,6 +27,10 @@ sealed interface AppAction {
     data class SetLanguage(val lang: Lang?) : AppAction
     data object OpenReleaseNotes : AppAction
     data object DismissReleaseNotes : AppAction
+    data class SelectTab(val tab: ShellTab) : AppAction
+    data object OpenSettings : AppAction
+    data object CloseSettings : AppAction
+    data object Back : AppAction
 }
 
 /** Estado do app inteiro: onboarding, idioma e a tela "Novidades". */
@@ -65,7 +70,18 @@ class AppViewModel(
                     it.copy(languageOverride = action.lang, lang = resolveLang(action.lang, systemLanguageTag()))
                 }
             }
-            AppAction.OpenReleaseNotes -> _state.update { it.copy(releaseNotesVisible = true) }
+            AppAction.OpenReleaseNotes -> _state.update {
+                it.copy(releaseNotesVisible = true, nav = it.nav.copy(overlay = null))
+            }
+            is AppAction.SelectTab -> _state.update {
+                it.copy(nav = it.nav.copy(searchOpen = action.tab == ShellTab.SEARCH))
+            }
+            AppAction.OpenSettings -> _state.update { it.copy(nav = it.nav.copy(overlay = ShellOverlay.Settings)) }
+            AppAction.CloseSettings -> _state.update { it.copy(nav = it.nav.copy(overlay = null)) }
+            AppAction.Back -> _state.update {
+                val nav = it.nav
+                it.copy(nav = if (nav.overlay != null) nav.copy(overlay = null) else nav.copy(searchOpen = false))
+            }
             AppAction.DismissReleaseNotes -> {
                 settings.lastSeenVersion = version
                 _state.update { it.copy(releaseNotesVisible = false) }

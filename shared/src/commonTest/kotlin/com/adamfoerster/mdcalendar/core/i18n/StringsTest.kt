@@ -51,7 +51,7 @@ class StringsTest {
     fun `no language is a copy of English`() {
         assertNotEquals(EnglishStrings, PortugueseStrings)
         assertNotEquals(EnglishStrings, SpanishStrings)
-        assertTrue(PortugueseStrings.calendar.viewMonth != EnglishStrings.calendar.viewMonth)
+        assertTrue(PortugueseStrings.shell.tabMonth != EnglishStrings.shell.tabMonth)
     }
 
     @Test
@@ -62,5 +62,24 @@ class StringsTest {
         assertEquals("Dezembro de 2026", DateFormats.monthTitle(PortugueseStrings.common, 2026, 12))
         // 2026-12-05 is a Saturday.
         assertEquals("Sáb", DateFormats.dayOfWeekShort(PortugueseStrings.common, date))
+    }
+
+    @Test
+    fun every_shell_string_is_filled_in_all_languages() {
+        all.forEach { (lang, s) ->
+            val t = s.shell
+            listOf(
+                t.tabMonth, t.tabWeek, t.tabDay, t.tabSearch, t.viewsLabel, t.viewLabel, t.newEvent, t.importIcs,
+                t.settings, t.vault, t.defaultFolder, t.searchTitle, t.searchPlaceholder, t.comingSoonTitle,
+                t.searchComingSoonBody,
+            ).forEachIndexed { i, v -> assertTrue(v.isNotBlank(), "$lang shell string #$i is blank") }
+        }
+    }
+
+    @Test
+    fun search_tab_is_translated() {
+        assertEquals("Search", EnglishStrings.shell.tabSearch)
+        assertEquals("Buscar", PortugueseStrings.shell.tabSearch)
+        assertEquals("Buscar", SpanishStrings.shell.tabSearch)
     }
 }

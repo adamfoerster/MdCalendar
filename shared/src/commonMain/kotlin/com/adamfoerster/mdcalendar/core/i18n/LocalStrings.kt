@@ -6,6 +6,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 val LocalStrings: ProvidableCompositionLocal<Strings> = staticCompositionLocalOf { EnglishStrings }
 
-/** Shorthand: `strings.calendar.viewMonth` inside any composable. */
+/** Shorthand: `strings.common.today` inside any composable. */
 val strings: Strings
     @Composable get() = LocalStrings.current

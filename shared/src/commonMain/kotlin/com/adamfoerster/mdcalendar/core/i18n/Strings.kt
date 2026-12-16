@@ -28,6 +28,7 @@ data class Strings(
     val editor: EditorStrings,
     val onboarding: OnboardingStrings,
     val settings: SettingsStrings,
+    val shell: ShellStrings,
 )
 
 data class CommonStrings(
@@ -49,14 +50,10 @@ data class CommonStrings(
 )
 
 data class CalendarStrings(
-    val viewMonth: String,
-    val viewWeek: String,
-    val viewDay: String,
     val previousMonth: String,
     val nextMonth: String,
     val importIcs: String,
     val settings: String,
-    val newEvent: String,
     /** `{from}` `{to}` */
     val weekOf: String,
     val noEventsToday: String,
@@ -125,14 +122,10 @@ val EnglishStrings = Strings(
         fullDatePattern = "{month} {day}, {year}",
     ),
     calendar = CalendarStrings(
-        viewMonth = "Month",
-        viewWeek = "Week",
-        viewDay = "Day",
         previousMonth = "Previous month",
         nextMonth = "Next month",
         importIcs = "Import .ics",
         settings = "Settings",
-        newEvent = "New event",
         weekOf = "Week of {from} to {to}",
         noEventsToday = "No events on this day",
         allDay = "All day",
@@ -176,6 +169,23 @@ val EnglishStrings = Strings(
         version = "Version {version}",
         releaseNotes = "Release notes",
     ),
+    shell = ShellStrings(
+        tabMonth = "Month",
+        tabWeek = "Week",
+        tabDay = "Day",
+        tabSearch = "Search",
+        viewsLabel = "Views",
+        viewLabel = "View",
+        newEvent = "New event",
+        importIcs = "Import .ics",
+        settings = "Settings",
+        vault = "Vault",
+        defaultFolder = "App folder",
+        searchTitle = "Search events",
+        searchPlaceholder = "Search events",
+        comingSoonTitle = "Coming soon",
+        searchComingSoonBody = "Searching your events arrives in a coming version.",
+    ),
 )
 
 val PortugueseStrings = Strings(
@@ -196,14 +206,10 @@ val PortugueseStrings = Strings(
         fullDatePattern = "{day} de {month} de {year}",
     ),
     calendar = CalendarStrings(
-        viewMonth = "Mês",
-        viewWeek = "Semana",
-        viewDay = "Dia",
         previousMonth = "Mês anterior",
         nextMonth = "Próximo mês",
         importIcs = "Importar .ics",
         settings = "Configurações",
-        newEvent = "Novo evento",
         weekOf = "Semana de {from} a {to}",
         noEventsToday = "Nenhum evento neste dia",
         allDay = "Dia inteiro",
@@ -247,6 +253,23 @@ val PortugueseStrings = Strings(
         version = "Versão {version}",
         releaseNotes = "Notas da versão",
     ),
+    shell = ShellStrings(
+        tabMonth = "Mês",
+        tabWeek = "Semana",
+        tabDay = "Dia",
+        tabSearch = "Buscar",
+        viewsLabel = "Visões",
+        viewLabel = "Visão",
+        newEvent = "Novo evento",
+        importIcs = "Importar .ics",
+        settings = "Configurações",
+        vault = "Vault",
+        defaultFolder = "Pasta do app",
+        searchTitle = "Buscar eventos",
+        searchPlaceholder = "Buscar eventos",
+        comingSoonTitle = "Em breve",
+        searchComingSoonBody = "A busca de eventos chega numa próxima versão.",
+    ),
 )
 
 val SpanishStrings = Strings(
@@ -267,14 +290,10 @@ val SpanishStrings = Strings(
         fullDatePattern = "{day} de {month} de {year}",
     ),
     calendar = CalendarStrings(
-        viewMonth = "Mes",
-        viewWeek = "Semana",
-        viewDay = "Día",
         previousMonth = "Mes anterior",
         nextMonth = "Mes siguiente",
         importIcs = "Importar .ics",
         settings = "Ajustes",
-        newEvent = "Nuevo evento",
         weekOf = "Semana del {from} al {to}",
         noEventsToday = "No hay eventos este día",
         allDay = "Todo el día",
@@ -318,6 +337,23 @@ val SpanishStrings = Strings(
         version = "Versión {version}",
         releaseNotes = "Notas de la versión",
     ),
+    shell = ShellStrings(
+        tabMonth = "Mes",
+        tabWeek = "Semana",
+        tabDay = "Día",
+        tabSearch = "Buscar",
+        viewsLabel = "Vistas",
+        viewLabel = "Vista",
+        newEvent = "Nuevo evento",
+        importIcs = "Importar .ics",
+        settings = "Ajustes",
+        vault = "Vault",
+        defaultFolder = "Carpeta de la app",
+        searchTitle = "Buscar eventos",
+        searchPlaceholder = "Buscar eventos",
+        comingSoonTitle = "Próximamente",
+        searchComingSoonBody = "La búsqueda de eventos llega en una próxima versión.",
+    ),
 )
 
 fun stringsFor(lang: Lang): Strings = when (lang) {
@@ -325,3 +361,24 @@ fun stringsFor(lang: Lang): Strings = when (lang) {
     Lang.PT -> PortugueseStrings
     Lang.ES -> SpanishStrings
 }
+
+/** The app shell: phone tab bar, desktop sidebar/toolbar, search placeholder. */
+data class ShellStrings(
+    val tabMonth: String,
+    val tabWeek: String,
+    val tabDay: String,
+    val tabSearch: String,
+    /** Accessibility label of the tab bar. */
+    val viewsLabel: String,
+    /** Accessibility label of the desktop view switcher. */
+    val viewLabel: String,
+    val newEvent: String,
+    val importIcs: String,
+    val settings: String,
+    val vault: String,
+    val defaultFolder: String,
+    val searchTitle: String,
+    val searchPlaceholder: String,
+    val comingSoonTitle: String,
+    val searchComingSoonBody: String,
+)

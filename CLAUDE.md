@@ -15,26 +15,24 @@ in Obsidian. `.ics` files can be imported. The UI is available in English, Portu
 
 ```
 MdCalendar/
-├── androidApp/                  Compose UI + Android entry point (Application starts Koin)
-│   └── src/main/kotlin/com/adamfoerster/mdcalendar/
-│       ├── MdCalendarApplication.kt, MainActivity.kt
-│       ├── core/designsystem/   Theme.kt
-│       ├── core/i18n/           LocalStrings (the CompositionLocal over shared `Strings`)
-│       ├── core/presentation/   ObserveAsEvents, ReleaseNotesDialog
-│       ├── feature/             calendar/ onboarding/ settings/ (Root + Screen each; features never import each other)
-│       └── shell/AppRoot.kt     language + theme + onboarding-or-calendar + "What's new"
-├── shared/                      Everything testable (no Compose here)
+├── androidApp/                  Android entry point (MdCalendarApplication starts Koin, MainActivity)
+├── desktopApp/                  Desktop entry point (Windows MSI)
+├── shared/                      Everything testable, and the Compose UI
 │   └── src/
 │       ├── commonMain/kotlin/com/adamfoerster/mdcalendar/
 │       │   ├── core/domain/     CalendarEvent, CalendarRepository, AppSettings, Today, datetime/ — imports nothing outside Kotlin/kotlinx
 │       │   ├── core/data/markdown/   MarkdownCodec (event ⇄ .md), IcsParser (.ics → events)
-│       │   ├── core/i18n/       Strings (EN/PT/ES groups), Lang, DateFormats
+│       │   ├── core/designsystem/    tokens (MdTheme), components/, MdIcons, Theme.kt
+│       │   ├── core/i18n/       Strings (EN/PT/ES groups), LocalStrings, Lang, DateFormats
+│       │   ├── core/presentation/    ObserveAsEvents, ReleaseNotesDialog, PlatformBackHandler
 │       │   ├── core/releasenotes/    ReleaseNotes (EN/PT/ES), shouldShowReleaseNotes
-│       │   ├── feature/         calendar/ and onboarding/: State, Action, UiEvent, ViewModel
-│       │   ├── shell/AppViewModel   onboarding flag, language, release-notes popup
+│       │   ├── feature/         calendar/ onboarding/ settings/: State, Action, UiEvent, ViewModel, Root + Screen (features never import each other)
+│       │   ├── shell/           AppViewModel, AppRoot, AppShellRoot, AppShell (phone tab bar / desktop sidebar), ShellNavigation
 │       │   └── di/Modules.kt    Koin `sharedModule` + the `SystemLanguage` port
 │       ├── androidMain/         AndroidCalendarRepository (SAF), SafHelpers, SharedPrefsAppSettings, `platformModule`
-│       └── commonTest/          kotlin.test + coroutines-test
+│       ├── desktopMain/         DesktopCalendarRepository (java.io.File)
+│       ├── commonTest/          kotlin.test + coroutines-test
+│       └── desktopTest/         Compose UI and screenshot tests
 ├── gradle.properties            `app.version` — the one place the version lives
 ├── gradle/libs.versions.toml    Version catalog
 ├── CHANGELOG.md                 Keep a Changelog, newest first
@@ -91,6 +89,7 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
 | Install on a device/emulator | `./gradlew :androidApp:installDebug` |
 | Unit tests | `./gradlew :shared:testDebugUnitTest` |
 | Full gate | `./gradlew verify` |
+| Render screenshots | `./gradlew :shared:desktopTest --tests "*ShellScreenshotTest*" --rerun -PscreensDir=<dir>` |
 | Windows installer (.msi, per-user) | `./gradlew :desktopApp:windowsMsi` |
 | Run the desktop app | `./gradlew :desktopApp:run` |
 | Signed Android release | `./gradlew :androidApp:bundleRelease :androidApp:assembleRelease` (needs `mdcalendar.*` properties in `~/.gradle/gradle.properties`; unsigned otherwise) |
@@ -111,3 +110,5 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
   iOS does not exist yet.
 - Windows: `./gradlew :desktopApp:windowsMsi` → `desktopApp/build/windows/MdCalendar-<version>.msi`, per-user install (no admin).
   `jpackage` needs the WiX Toolset 3 on `PATH`. The `upgradeUuid` in `desktopApp/build.gradle.kts` must never change.
+- Design tokens (`MdTheme.colors/type/spacing/radii/borders/categories`, `MdShellDimens`) are the only colours and dp values allowed in screens; no raw hex.
+- Screens are checked by rendering them offscreen to PNGs (`:shared:desktopTest`, `ShellScreenshotTest`); fonts (Newsreader, IBM Plex, SIL OFL) are compose resources.

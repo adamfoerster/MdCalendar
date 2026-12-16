@@ -5,6 +5,21 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
+### Added
+- Design system from the design handoff: colour, category, type (Newsreader / IBM Plex, SIL OFL, bundled), spacing and shape tokens
+  (`MdTheme`); shared components (`MdButton`, `MdIconButton`, `MdSegmented`, `MdSearchTrigger`, `MdTabBar`, `MdModal`, `MdPlaceholder`, `MdIcons`).
+- App shell chosen by window size: a phone tab bar (Month / Week / Day / Search) with a "New event" button, and a desktop sidebar + toolbar
+  (search field, Day / Week / Month switch, Import .ics, vault footer).
+- Search placeholder ("coming soon") as a tab page on phone and a modal on desktop.
+- Offscreen screenshot renderer in `:shared:desktopTest` (`ShellScreenshotTest`; `-PscreensDir=` redirects the PNGs).
+
+### Changed
+- New light-only palette; the view selector is replaced by the tab bar / segmented control.
+- Settings, pickers and the snackbar moved from `CalendarRoot` (removed) to `shell/AppShellRoot`; navigation state (search, settings, Back) lives in `AppViewModel`.
+- `feature/calendar` no longer imports `feature/settings`.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
