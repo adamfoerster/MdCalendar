@@ -13,8 +13,12 @@ data class CalendarState(
     val selectedDay: LocalDate? = null,
     val viewMode: ViewMode = ViewMode.MONTH,
     val events: List<CalendarEvent> = emptyList(),
-    /** O evento aberto no editor (id vazio = novo), ou null com o editor fechado. */
+    /** The event open in the editor (empty id = new), or null with the editor closed. */
     val editing: CalendarEvent? = null,
+    /** The id of the event shown on the Event screen (phone page / desktop panel), or null. */
+    val openEventId: String? = null,
+    /** The event waiting for the user to confirm its deletion, or null. */
+    val pendingDelete: CalendarEvent? = null,
     /** Nome da pasta ativa; null = pasta padrão do app. */
     val folderLabel: String? = null,
     /** First weekday of the month grid; Sunday until it becomes a setting. */
@@ -24,6 +28,9 @@ data class CalendarState(
 ) {
     /** O dia mostrado na visão "Dia". */
     val dayInView: LocalDate get() = selectedDay ?: cursor
+
+    /** The event shown on the Event screen: the one in [events] with [openEventId]. */
+    val openEvent: CalendarEvent? get() = openEventId?.let { id -> events.firstOrNull { it.id == id } }
 }
 
 sealed interface CalendarAction {
@@ -32,6 +39,8 @@ sealed interface CalendarAction {
     data object NextMonth : CalendarAction
     data object PreviousWeek : CalendarAction
     data object NextWeek : CalendarAction
+    data object PreviousDay : CalendarAction
+    data object NextDay : CalendarAction
 
     /** O relógio andou (a cada minuto, pelo shell): atualiza `today` e `now`. */
     data object Tick : CalendarAction
@@ -45,6 +54,14 @@ sealed interface CalendarAction {
     data class SelectDay(val date: LocalDate) : CalendarAction
     data object NewEvent : CalendarAction
     data class EditEvent(val event: CalendarEvent) : CalendarAction
+
+    /** Opens the Event screen; with [day] (desktop Month/Week taps) it also switches to Day on that date. */
+    data class OpenEvent(val event: CalendarEvent, val day: LocalDate? = null) : CalendarAction
+    data object CloseEvent : CalendarAction
+
+    /** Asks for confirmation before deleting; [DeleteEvent] is the confirmed delete. */
+    data class AskDelete(val event: CalendarEvent) : CalendarAction
+    data object DismissDelete : CalendarAction
     data object DismissEditor : CalendarAction
     data class SaveEvent(val event: CalendarEvent) : CalendarAction
     data class DeleteEvent(val event: CalendarEvent) : CalendarAction
@@ -64,4 +81,6 @@ sealed interface CalendarUiEvent {
     data object FolderChanged : CalendarUiEvent
     data object UsingDefaultFolder : CalendarUiEvent
     data object SaveFailed : CalendarUiEvent
+    data object Deleted : CalendarUiEvent
+    data object DeleteFailed : CalendarUiEvent
 }

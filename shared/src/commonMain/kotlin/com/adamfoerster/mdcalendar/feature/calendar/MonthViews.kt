@@ -174,7 +174,7 @@ private fun Agenda(state: CalendarState, onAction: (CalendarAction) -> Unit, mod
                 color = c.textMuted,
             )
         }
-        events.forEach { AgendaRow(it, onClick = { onAction(CalendarAction.EditEvent(it)) }) }
+        events.forEach { AgendaRow(it, onClick = { onAction(CalendarAction.OpenEvent(it)) }) }
     }
 }
 
@@ -307,7 +307,7 @@ private fun BoardCell(cell: MonthCell, firstColumn: Boolean, onAction: (Calendar
                 fontWeight = if (cell.isToday) FontWeight.SemiBold else FontWeight.Normal,
             )
         }
-        chips.shown.forEach { event -> Pill(event, cell, onClick = { onAction(CalendarAction.EditEvent(event)) }) }
+        chips.shown.forEach { event -> Pill(event, cell, onClick = { onAction(CalendarAction.OpenEvent(event, cell.date)) }) }
         if (chips.more > 0) {
             Text(
                 strings.calendar.moreEvents.fill("n" to chips.more),

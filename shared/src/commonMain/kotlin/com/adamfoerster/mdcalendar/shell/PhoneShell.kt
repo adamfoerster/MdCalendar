@@ -3,6 +3,10 @@ package com.adamfoerster.mdcalendar.shell
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -34,6 +38,7 @@ internal fun PhoneShell(
     snackbarHostState: SnackbarHostState,
     onSelectTab: (ShellTab) -> Unit,
     onNewEvent: () -> Unit,
+    systemInsets: WindowInsets,
     page: @Composable () -> Unit,
 ) {
     val t = strings.shell
@@ -45,6 +50,8 @@ internal fun PhoneShell(
     )
     Box(modifier = Modifier.fillMaxSize().background(MdTheme.colors.bg)) {
         Column(modifier = Modifier.fillMaxSize()) {
+            // The status bar: the page (and its top bar) starts below it, on the same surface colour.
+            Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(systemInsets).background(MdTheme.colors.surface))
             Box(modifier = Modifier.weight(1f)) {
                 page()
                 SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))

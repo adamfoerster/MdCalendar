@@ -28,6 +28,19 @@ object DateFormats {
             "day" to date.day,
         )
 
+    /** "December 15" / "15 de dezembro". */
+    fun dayMonth(common: CommonStrings, date: LocalDate): String =
+        common.dayMonthPattern.fill("month" to common.monthsInSentence[(date.monthNumber - 1) % 12], "day" to date.day)
+
+    /** "Tuesday, December 15, 2026" / "Terça, 15 de dezembro de 2026". */
+    fun fullDayHeading(common: CommonStrings, date: LocalDate): String =
+        common.fullDayHeadingPattern.fill(
+            "weekday" to common.weekdaysLong[date.dayOfWeek.isoDayNumber - 1],
+            "month" to common.monthsInSentence[(date.monthNumber - 1) % 12],
+            "day" to date.day,
+            "year" to date.year,
+        )
+
     /** "13 – 19 dez" / "Dec 13 – 19, 2026": a week, with the year when [withYear]. */
     fun weekRange(common: CommonStrings, from: LocalDate, to: LocalDate, withYear: Boolean): String {
         val sameMonth = from.year == to.year && from.monthNumber == to.monthNumber

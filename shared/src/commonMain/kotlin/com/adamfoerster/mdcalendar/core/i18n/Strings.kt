@@ -28,6 +28,7 @@ data class Strings(
     val common: CommonStrings,
     val calendar: CalendarStrings,
     val editor: EditorStrings,
+    val event: EventStrings,
     val onboarding: OnboardingStrings,
     val settings: SettingsStrings,
     val shell: ShellStrings,
@@ -70,6 +71,10 @@ data class CommonStrings(
     val withYearPattern: String,
     /** `{weekday}` `{day}` */
     val weekdayDayPattern: String,
+    /** `{month}` `{day}` */
+    val dayMonthPattern: String,
+    /** `{weekday}` `{month}` `{day}` `{year}` */
+    val fullDayHeadingPattern: String,
 )
 
 data class CalendarStrings(
@@ -99,6 +104,27 @@ data class CalendarStrings(
     val folderChanged: String,
     val usingDefaultFolder: String,
     val saveFailed: String,
+    val previousDay: String,
+    val nextDay: String,
+    val eventDeleted: String,
+    val deleteFailed: String,
+)
+
+/** The Event screen (phone page / desktop panel) and the delete confirmation. */
+data class EventStrings(
+    val title: String,
+    val back: String,
+    val editShort: String,
+    val fileInVault: String,
+    val deleteTitle: String,
+    /** `{title}` */
+    val deleteBody: String,
+    /** `{m}` */
+    val durationMinutes: String,
+    /** `{h}` */
+    val durationHours: String,
+    /** `{h}` `{m}` */
+    val durationHoursMinutes: String,
 )
 
 data class EditorStrings(
@@ -201,6 +227,8 @@ val EnglishStrings = Strings(
         rangePattern = "{from} – {to}",
         withYearPattern = "{date}, {year}",
         weekdayDayPattern = "{weekday} {day}",
+        dayMonthPattern = "{month} {day}",
+        fullDayHeadingPattern = "{weekday}, {month} {day}, {year}",
     ),
     calendar = CalendarStrings(
         previousMonth = "Previous month",
@@ -224,6 +252,10 @@ val EnglishStrings = Strings(
         folderChanged = "Folder changed.",
         usingDefaultFolder = "Using the app's default folder.",
         saveFailed = "Couldn't save the event.",
+        previousDay = "Previous day",
+        nextDay = "Next day",
+        eventDeleted = "Event deleted",
+        deleteFailed = "Couldn't delete the event",
     ),
     editor = EditorStrings(
         newEvent = "New event",
@@ -234,6 +266,17 @@ val EnglishStrings = Strings(
         description = "Description (Markdown)",
         titleRequired = "Enter a title.",
         endBeforeStart = "The end is before the start.",
+    ),
+    event = EventStrings(
+        title = "Event",
+        back = "Back",
+        editShort = "Edit",
+        fileInVault = "File in vault",
+        deleteTitle = "Delete this event?",
+        deleteBody = "{title} will be deleted from your folder.",
+        durationMinutes = "{m} min",
+        durationHours = "{h} h",
+        durationHoursMinutes = "{h} h {m} min",
     ),
     onboarding = OnboardingStrings(
         stepOf = "Step {current} of {total}",
@@ -341,6 +384,8 @@ val PortugueseStrings = Strings(
         rangePattern = "{from} – {to}",
         withYearPattern = "{date} {year}",
         weekdayDayPattern = "{weekday}, {day}",
+        dayMonthPattern = "{day} de {month}",
+        fullDayHeadingPattern = "{weekday}, {day} de {month} de {year}",
     ),
     calendar = CalendarStrings(
         previousMonth = "Mês anterior",
@@ -364,6 +409,10 @@ val PortugueseStrings = Strings(
         folderChanged = "Pasta alterada.",
         usingDefaultFolder = "Usando a pasta padrão do app.",
         saveFailed = "Não foi possível salvar o evento.",
+        previousDay = "Dia anterior",
+        nextDay = "Próximo dia",
+        eventDeleted = "Evento excluído",
+        deleteFailed = "Não foi possível excluir o evento",
     ),
     editor = EditorStrings(
         newEvent = "Novo evento",
@@ -374,6 +423,17 @@ val PortugueseStrings = Strings(
         description = "Descrição (Markdown)",
         titleRequired = "Informe um título.",
         endBeforeStart = "Término antes do início.",
+    ),
+    event = EventStrings(
+        title = "Evento",
+        back = "Voltar",
+        editShort = "Editar",
+        fileInVault = "Arquivo no vault",
+        deleteTitle = "Excluir este evento?",
+        deleteBody = "{title} será apagado da sua pasta.",
+        durationMinutes = "{m} min",
+        durationHours = "{h} h",
+        durationHoursMinutes = "{h} h {m} min",
     ),
     onboarding = OnboardingStrings(
         stepOf = "Passo {current} de {total}",
@@ -481,6 +541,8 @@ val SpanishStrings = Strings(
         rangePattern = "{from} – {to}",
         withYearPattern = "{date} {year}",
         weekdayDayPattern = "{weekday} {day}",
+        dayMonthPattern = "{day} de {month}",
+        fullDayHeadingPattern = "{weekday}, {day} de {month} de {year}",
     ),
     calendar = CalendarStrings(
         previousMonth = "Mes anterior",
@@ -504,6 +566,10 @@ val SpanishStrings = Strings(
         folderChanged = "Carpeta cambiada.",
         usingDefaultFolder = "Usando la carpeta predeterminada de la app.",
         saveFailed = "No se pudo guardar el evento.",
+        previousDay = "Día anterior",
+        nextDay = "Día siguiente",
+        eventDeleted = "Evento eliminado",
+        deleteFailed = "No se pudo eliminar el evento",
     ),
     editor = EditorStrings(
         newEvent = "Nuevo evento",
@@ -514,6 +580,17 @@ val SpanishStrings = Strings(
         description = "Descripción (Markdown)",
         titleRequired = "Escribe un título.",
         endBeforeStart = "El final es anterior al inicio.",
+    ),
+    event = EventStrings(
+        title = "Evento",
+        back = "Atrás",
+        editShort = "Editar",
+        fileInVault = "Archivo en el vault",
+        deleteTitle = "¿Eliminar este evento?",
+        deleteBody = "{title} se borrará de tu carpeta.",
+        durationMinutes = "{m} min",
+        durationHours = "{h} h",
+        durationHoursMinutes = "{h} h {m} min",
     ),
     onboarding = OnboardingStrings(
         stepOf = "Paso {current} de {total}",

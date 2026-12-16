@@ -262,4 +262,176 @@ class CalendarViewModelTest {
         assertEquals(LocalTime(0, 1), s.now)
         assertEquals(LocalDate(2026, 12, 15), s.cursor)
     }
+
+    // ---- Day + Event screens (1.4.0) ----
+
+    private val evB = CalendarEvent(
+        id = "ev-b", title = "B",
+        start = LocalDateTime(2026, 12, 17, 19, 0), end = LocalDateTime(2026, 12, 17, 20, 0),
+    )
+
+    private fun vmWith(vararg events: CalendarEvent) = vm(FakeCalendarRepository(events.toList()))
+
+    @Test
+    fun `opening an event without a day keeps the cursor and the view mode`() {
+        val vm = vmWith(ev)
+        vm.onAction(CalendarAction.OpenEvent(ev))
+        val s = vm.state.value
+        assertEquals("ev-a", s.openEventId)
+        assertEquals(ev, s.openEvent)
+        assertEquals(LocalDate(2026, 12, 15), s.cursor)
+        assertEquals(ViewMode.MONTH, s.viewMode)
+        assertNull(s.pendingDelete)
+    }
+
+    @Test
+    fun `opening an event with a day switches to the day view on that date`() {
+        val vm = vmWith(ev, evB)
+        vm.onAction(CalendarAction.OpenEvent(evB, day = LocalDate(2026, 12, 17)))
+        val s = vm.state.value
+        assertEquals(ViewMode.DAY, s.viewMode)
+        assertEquals(LocalDate(2026, 12, 17), s.cursor)
+        assertEquals(LocalDate(2026, 12, 17), s.selectedDay)
+        assertEquals(evB, s.openEvent)
+    }
+
+    @Test
+    fun `closing the event clears only the open id`() {
+        val vm = vmWith(ev)
+        vm.onAction(CalendarAction.SetViewMode(ViewMode.WEEK))
+        vm.onAction(CalendarAction.OpenEvent(ev))
+        vm.onAction(CalendarAction.CloseEvent)
+        val s = vm.state.value
+        assertNull(s.openEventId)
+        assertNull(s.openEvent)
+        assertEquals(ViewMode.WEEK, s.viewMode)
+        assertEquals(LocalDate(2026, 12, 15), s.cursor)
+    }
+
+    @Test
+    fun `next day crosses the year and previous day comes back, keeping the view mode`() {
+        val vm = vm()
+        vm.onAction(CalendarAction.SelectDay(LocalDate(2026, 12, 31)))
+        vm.onAction(CalendarAction.SetViewMode(ViewMode.DAY))
+        vm.onAction(CalendarAction.NextDay)
+        var s = vm.state.value
+        assertEquals(LocalDate(2027, 1, 1), s.cursor)
+        assertEquals(LocalDate(2027, 1, 1), s.selectedDay)
+        assertEquals(ViewMode.DAY, s.viewMode)
+        vm.onAction(CalendarAction.PreviousDay)
+        s = vm.state.value
+        assertEquals(LocalDate(2026, 12, 31), s.cursor)
+        assertEquals(LocalDate(2026, 12, 31), s.selectedDay)
+        assertEquals(ViewMode.DAY, s.viewMode)
+    }
+
+    @Test
+    fun `day and view changes close the open event but tick and editor actions keep it`() {
+        val closing = listOf(
+            CalendarAction.PreviousDay, CalendarAction.NextDay,
+            CalendarAction.PreviousWeek, CalendarAction.NextWeek,
+            CalendarAction.PreviousMonth, CalendarAction.NextMonth,
+            CalendarAction.SelectDay(LocalDate(2026, 12, 20)),
+            CalendarAction.OpenDay(LocalDate(2026, 12, 20)),
+            CalendarAction.GoToToday,
+            CalendarAction.SetViewMode(ViewMode.WEEK),
+        )
+        for (action in closing) {
+            val vm = vmWith(ev)
+            vm.onAction(CalendarAction.OpenEvent(ev))
+            assertEquals("ev-a", vm.state.value.openEventId, "precondition for $action")
+            vm.onAction(action)
+            assertNull(vm.state.value.openEventId, "$action closes the open event")
+        }
+        val keeping = listOf(CalendarAction.Tick, CalendarAction.EditEvent(ev), CalendarAction.DismissEditor, CalendarAction.Refresh)
+        for (action in keeping) {
+            val vm = vmWith(ev)
+            vm.onAction(CalendarAction.OpenEvent(ev))
+            vm.onAction(action)
+            assertEquals("ev-a", vm.state.value.openEventId, "$action keeps the open event")
+        }
+    }
+
+    @Test
+    fun `ask delete sets the pending event and dismiss clears it`() {
+        val vm = vmWith(ev)
+        vm.onAction(CalendarAction.AskDelete(ev))
+        assertEquals(ev, vm.state.value.pendingDelete)
+        vm.onAction(CalendarAction.DismissDelete)
+        assertNull(vm.state.value.pendingDelete)
+    }
+
+    @Test
+    fun `a confirmed delete removes the event, clears editing, pending and open, and says Deleted`() = runTest {
+        val repo = FakeCalendarRepository(listOf(ev))
+        val vm = vm(repo)
+        vm.onAction(CalendarAction.OpenEvent(ev))
+        vm.onAction(CalendarAction.EditEvent(ev))
+        vm.onAction(CalendarAction.AskDelete(ev))
+        vm.onAction(CalendarAction.DeleteEvent(ev))
+        val s = vm.state.value
+        assertTrue(repo.stored.isEmpty())
+        assertTrue(s.events.isEmpty())
+        assertNull(s.pendingDelete)
+        assertNull(s.editing)
+        assertNull(s.openEventId)
+        assertEquals(CalendarUiEvent.Deleted, vm.events.first())
+    }
+
+    @Test
+    fun `deleting another event leaves the open event open`() {
+        val vm = vmWith(ev, evB)
+        vm.onAction(CalendarAction.OpenEvent(ev))
+        vm.onAction(CalendarAction.DeleteEvent(evB))
+        assertEquals("ev-a", vm.state.value.openEventId)
+    }
+
+    @Test
+    fun `a throwing delete does not crash, says DeleteFailed and keeps the event open`() = runTest {
+        val repo = FakeCalendarRepository(listOf(ev)).apply { deleteFailure = IllegalStateException("provider gone") }
+        val vm = vm(repo)
+        vm.onAction(CalendarAction.OpenEvent(ev))
+        vm.onAction(CalendarAction.EditEvent(ev))
+        vm.onAction(CalendarAction.AskDelete(ev))
+        vm.onAction(CalendarAction.DeleteEvent(ev))
+        val s = vm.state.value
+        assertEquals(CalendarUiEvent.DeleteFailed, vm.events.first())
+        assertNull(s.pendingDelete)
+        assertEquals("ev-a", s.openEventId)
+        assertEquals(ev, s.editing)
+        assertEquals(listOf(ev), s.events)
+    }
+
+    @Test
+    fun `saving the open event keeps it open and shows the saved values`() {
+        val vm = vmWith(ev)
+        vm.onAction(CalendarAction.OpenEvent(ev))
+        vm.onAction(CalendarAction.EditEvent(ev))
+        val edited = ev.copy(title = "A2")
+        vm.onAction(CalendarAction.SaveEvent(edited))
+        assertEquals("ev-a", vm.state.value.openEventId)
+        assertEquals("A2", vm.state.value.openEvent?.title)
+        assertNull(vm.state.value.editing)
+    }
+
+    @Test
+    fun `saving the open event follows the id the repository returns`() {
+        val repo = FakeCalendarRepository(listOf(ev)).apply { saveIdOverride = "ev-renamed" }
+        val vm = vm(repo)
+        vm.onAction(CalendarAction.OpenEvent(ev))
+        vm.onAction(CalendarAction.EditEvent(ev))
+        vm.onAction(CalendarAction.SaveEvent(ev.copy(title = "Renamed")))
+        assertEquals("ev-renamed", vm.state.value.openEventId)
+        assertEquals("Renamed", vm.state.value.openEvent?.title)
+    }
+
+    @Test
+    fun `a refresh that no longer finds the open event closes it`() {
+        val repo = FakeCalendarRepository(listOf(ev))
+        val vm = vm(repo)
+        vm.onAction(CalendarAction.OpenEvent(ev))
+        repo.stored.clear()
+        vm.onAction(CalendarAction.Refresh)
+        assertNull(vm.state.value.openEventId)
+    }
 }
