@@ -77,4 +77,14 @@ class DesktopCalendarRepository(
     override suspend fun importIcs(text: String): Int = withContext(io) {
         IcsImporter.import(text, listEvents()) { saveEvent(it) }
     }
+
+    override suspend fun countMarkdownNotes(treeUri: String): Int? = withContext(io) {
+        runCatching {
+            val root = File(treeUri)
+            if (!root.isDirectory) return@runCatching null
+            root.walkTopDown()
+                .onEnter { it == root || (!it.name.startsWith(".") && !java.nio.file.Files.isSymbolicLink(it.toPath())) }
+                .count { it.isFile && it.name.endsWith(".md") }
+        }.getOrNull()
+    }
 }

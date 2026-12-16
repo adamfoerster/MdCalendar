@@ -3,6 +3,7 @@ package com.adamfoerster.mdcalendar.core.data.storage
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import com.adamfoerster.mdcalendar.core.data.markdown.IcsImporter
 import com.adamfoerster.mdcalendar.core.data.markdown.MarkdownCodec
@@ -139,5 +140,45 @@ class AndroidCalendarRepository(
 
     override suspend fun importIcs(text: String): Int = withContext(io) {
         IcsImporter.import(text, listEvents()) { saveEvent(it) }
+    }
+
+    /** Recursive count through the SAF tree with direct `ContentResolver` queries (much faster than `DocumentFile.listFiles`). */
+    override suspend fun countMarkdownNotes(treeUri: String): Int? = withContext(io) {
+        runCatching {
+            val tree = Uri.parse(treeUri)
+            val rootId = DocumentsContract.getTreeDocumentId(tree)
+            var count = 0
+            val pending = ArrayDeque<String>().apply { add(rootId) }
+            var rootListed = false
+            while (pending.isNotEmpty()) {
+                val parentId = pending.removeFirst()
+                val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
+                val listed = runCatching {
+                    context.contentResolver.query(
+                        children,
+                        arrayOf(
+                            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                            DocumentsContract.Document.COLUMN_MIME_TYPE,
+                        ),
+                        null, null, null,
+                    )?.use { cursor ->
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getString(0)
+                            val name = cursor.getString(1).orEmpty()
+                            val mime = cursor.getString(2).orEmpty()
+                            if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                                if (!name.startsWith(".")) pending.add(id)
+                            } else if (name.endsWith(".md")) {
+                                count++
+                            }
+                        }
+                        true
+                    } ?: false
+                }.getOrDefault(false)
+                if (parentId == rootId) rootListed = listed
+            }
+            if (rootListed) count else null
+        }.getOrNull()
     }
 }

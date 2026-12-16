@@ -1,10 +1,14 @@
 package com.adamfoerster.mdcalendar.feature.onboarding
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.adamfoerster.mdcalendar.core.presentation.PlatformBackHandler
 import com.adamfoerster.mdcalendar.core.presentation.rememberFolderPicker
+import com.adamfoerster.mdcalendar.core.presentation.rememberIcsPicker
+import com.adamfoerster.mdcalendar.core.presentation.formFactorFor
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -14,12 +18,21 @@ fun OnboardingRoot(onFinished: () -> Unit, viewModel: OnboardingViewModel = koin
     LaunchedEffect(state.finished) { if (state.finished) onFinished() }
 
     val pickFolder = rememberFolderPicker { folder ->
-        viewModel.onAction(OnboardingAction.FolderChosen(folder.uri, folder.label))
+        viewModel.onAction(OnboardingAction.FolderPicked(folder.uri, folder.label))
     }
+    val pickIcs = rememberIcsPicker { text -> viewModel.onAction(OnboardingAction.IcsPicked(text)) }
 
-    OnboardingScreen(
-        state = state,
-        onAction = viewModel::onAction,
-        onPickFolder = pickFolder,
-    )
+    PlatformBackHandler(
+        enabled = state.step == 2 && state.import !is ImportStatus.Imported && state.import !is ImportStatus.Importing,
+    ) { viewModel.onAction(OnboardingAction.Back) }
+
+    BoxWithConstraints {
+        OnboardingScreen(
+            state = state,
+            formFactor = formFactorFor(maxWidth.value.toInt(), maxHeight.value.toInt()),
+            onAction = viewModel::onAction,
+            onPickFolder = pickFolder,
+            onPickIcs = pickIcs,
+        )
+    }
 }

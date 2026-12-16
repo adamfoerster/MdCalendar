@@ -1,7 +1,11 @@
 package com.adamfoerster.mdcalendar.feature
 
+import com.adamfoerster.mdcalendar.feature.onboarding.ImportStatus
+import com.adamfoerster.mdcalendar.feature.onboarding.NoteCount
 import com.adamfoerster.mdcalendar.feature.onboarding.OnboardingAction
+import com.adamfoerster.mdcalendar.feature.onboarding.OnboardingFolder
 import com.adamfoerster.mdcalendar.feature.onboarding.OnboardingViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -12,6 +16,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -19,24 +24,180 @@ class OnboardingViewModelTest {
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    private val ics = "BEGIN:VCALENDAR\nEND:VCALENDAR"
+
+    private fun atStep2(fake: FakeCalendarRepository): OnboardingViewModel {
+        fake.noteCounts["content://v"] = 5
+        return OnboardingViewModel(fake).also { it.onAction(OnboardingAction.FolderPicked("content://v", "vault")) }
+    }
+
     @Test
-    fun `choosing a folder stores it but waits for the user to finish`() {
-        val repo = FakeCalendarRepository()
-        val vm = OnboardingViewModel(repo)
-        vm.onAction(OnboardingAction.FolderChosen("content://tree/x", "Agenda"))
-        assertEquals("content://tree/x" to "Agenda", repo.folder)
-        assertEquals("Agenda", vm.state.value.chosenFolderLabel)
-        assertFalse(vm.state.value.finished)
+    fun `starts at step 1 of 2 with nothing chosen`() {
+        val s = OnboardingViewModel(FakeCalendarRepository()).state.value
+        assertEquals(1, s.step)
+        assertEquals(2, s.totalSteps)
+        assertNull(s.folder)
+        assertFalse(s.finished)
+    }
+
+    @Test
+    fun `picking a folder stores it, counts its notes and moves to step 2`() {
+        val fake = FakeCalendarRepository().apply { noteCounts["content://v"] = 142 }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://v", "vault"))
+        assertEquals("content://v" to "vault", fake.folder)
+        val s = vm.state.value
+        assertEquals(2, s.step)
+        assertEquals(OnboardingFolder.Chosen("vault"), s.folder)
+        assertEquals(NoteCount.Found(142), s.notes)
+    }
+
+    @Test
+    fun `an empty folder is found with zero notes`() {
+        val fake = FakeCalendarRepository().apply { noteCounts["content://v"] = 0 }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://v", "vault"))
+        assertEquals(NoteCount.Found(0), vm.state.value.notes)
+    }
+
+    @Test
+    fun `a folder that cannot be counted is unreadable but still moves to step 2`() {
+        val fake = FakeCalendarRepository()
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://gone", "gone"))
+        assertEquals("content://gone" to "gone", fake.folder)
+        assertEquals(2, vm.state.value.step)
+        assertEquals(NoteCount.Unreadable, vm.state.value.notes)
+    }
+
+    @Test
+    fun `using the app folder clears the stored folder and moves to step 2`() {
+        val fake = FakeCalendarRepository().apply { folder = "old" to "Old" }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.UseAppFolder)
+        assertEquals(null to null, fake.folder)
+        val s = vm.state.value
+        assertEquals(2, s.step)
+        assertEquals(OnboardingFolder.AppFolder, s.folder)
+        assertNull(s.notes)
+    }
+
+    @Test
+    fun `importing an ics reports how many events came in`() {
+        val fake = FakeCalendarRepository().apply { importResult = 3 }
+        val vm = atStep2(fake)
+        vm.onAction(OnboardingAction.IcsPicked(ics))
+        assertEquals(listOf(ics), fake.imports)
+        assertEquals(ImportStatus.Imported(3), vm.state.value.import)
+    }
+
+    @Test
+    fun `an ics with nothing new reports nothing new`() {
+        val vm = atStep2(FakeCalendarRepository().apply { importResult = 0 })
+        vm.onAction(OnboardingAction.IcsPicked(ics))
+        assertEquals(ImportStatus.NothingNew, vm.state.value.import)
+    }
+
+    @Test
+    fun `an unreadable ics file reports read failed and imports nothing`() {
+        val fake = FakeCalendarRepository()
+        val vm = atStep2(fake)
+        vm.onAction(OnboardingAction.IcsPicked(null))
+        assertEquals(ImportStatus.ReadFailed, vm.state.value.import)
+        assertTrue(fake.imports.isEmpty())
+    }
+
+    @Test
+    fun `a repository failure during import reports failed without crashing`() {
+        val vm = atStep2(FakeCalendarRepository().apply { importFails = true })
+        vm.onAction(OnboardingAction.IcsPicked(ics))
+        assertEquals(ImportStatus.Failed, vm.state.value.import)
+    }
+
+    @Test
+    fun `back from step 2 returns to step 1 keeping the folder and resetting the import`() {
+        val vm = atStep2(FakeCalendarRepository().apply { importResult = 0 })
+        vm.onAction(OnboardingAction.IcsPicked(ics))
+        vm.onAction(OnboardingAction.Back)
+        val s = vm.state.value
+        assertEquals(1, s.step)
+        assertEquals(OnboardingFolder.Chosen("vault"), s.folder)
+        assertEquals(ImportStatus.Idle, s.import)
+    }
+
+    @Test
+    fun `back is ignored once events were imported`() {
+        val vm = atStep2(FakeCalendarRepository().apply { importResult = 3 })
+        vm.onAction(OnboardingAction.IcsPicked(ics))
+        vm.onAction(OnboardingAction.Back)
+        assertEquals(2, vm.state.value.step)
+        assertEquals(ImportStatus.Imported(3), vm.state.value.import)
+    }
+
+    @Test
+    fun `finish works without an import`() {
+        val vm = atStep2(FakeCalendarRepository())
         vm.onAction(OnboardingAction.Finish)
         assertTrue(vm.state.value.finished)
     }
 
     @Test
-    fun `using the default folder finishes straight away`() {
-        val repo = FakeCalendarRepository().apply { folder = "old" to "Old" }
-        val vm = OnboardingViewModel(repo)
-        vm.onAction(OnboardingAction.UseDefaultFolder)
-        assertEquals(null to null, repo.folder)
+    fun `finish works after an import`() {
+        val vm = atStep2(FakeCalendarRepository().apply { importResult = 2 })
+        vm.onAction(OnboardingAction.IcsPicked(ics))
+        vm.onAction(OnboardingAction.Finish)
         assertTrue(vm.state.value.finished)
+    }
+
+    private fun slowPick(fake: FakeCalendarRepository): Pair<OnboardingViewModel, CompletableDeferred<Unit>> {
+        val gate = CompletableDeferred<Unit>()
+        fake.noteCounts["content://v"] = 5
+        fake.countGate = gate
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://v", "vault"))
+        return vm to gate
+    }
+
+    @Test
+    fun `state is counting while the picked folder is being counted and not after`() {
+        val (vm, gate) = slowPick(FakeCalendarRepository())
+        assertTrue(vm.state.value.counting)
+        gate.complete(Unit)
+        val s = vm.state.value
+        assertFalse(s.counting)
+        assertEquals(2, s.step)
+        assertEquals(NoteCount.Found(5), s.notes)
+    }
+
+    @Test
+    fun `using the app folder during a count is ignored so saved folder and screen agree`() {
+        val fake = FakeCalendarRepository()
+        val (vm, gate) = slowPick(fake)
+        vm.onAction(OnboardingAction.UseAppFolder)
+        gate.complete(Unit)
+        assertEquals("content://v" to "vault", fake.folder)
+        assertEquals(OnboardingFolder.Chosen("vault"), vm.state.value.folder)
+        assertEquals(2, vm.state.value.step)
+    }
+
+    @Test
+    fun `picking another folder during a count is ignored`() {
+        val fake = FakeCalendarRepository().apply { noteCounts["content://w"] = 9 }
+        val (vm, gate) = slowPick(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://w", "other"))
+        gate.complete(Unit)
+        assertEquals("content://v" to "vault", fake.folder)
+        assertEquals(OnboardingFolder.Chosen("vault"), vm.state.value.folder)
+        assertEquals(NoteCount.Found(5), vm.state.value.notes)
+    }
+
+    @Test
+    fun `back on step 1 does nothing`() {
+        val vm = OnboardingViewModel(FakeCalendarRepository())
+        val before = vm.state.value
+        vm.onAction(OnboardingAction.Back)
+        assertEquals(before, vm.state.value)
+        assertEquals(1, vm.state.value.step)
+        assertFalse(vm.state.value.finished)
     }
 }

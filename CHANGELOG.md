@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+### Added
+- New two-step welcome: choose a folder on your device (with a count of its Markdown notes) or the app's own folder, then optionally import an .ics file. It shows how each event is saved (the real `<date>_<slug>__<id>.md` file layout), as a phone layout and a desktop split layout.
+
+### Changed
+- The folder picker on desktop shows the folder path relative to your home folder.
+
 ## [1.0.0] - 2026-12-15
 
 ### Changed

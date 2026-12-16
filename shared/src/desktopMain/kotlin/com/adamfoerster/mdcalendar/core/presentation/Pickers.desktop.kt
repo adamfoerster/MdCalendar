@@ -13,6 +13,13 @@ private fun chooser(mode: Int): JFileChooser {
     return JFileChooser().apply { fileSelectionMode = mode }
 }
 
+/** The path relative to [home] with `/` separators, or the absolute path when [dir] is outside [home]. */
+internal fun homeRelativeLabel(dir: File, home: File): String {
+    val relative = runCatching { dir.relativeTo(home) }.getOrNull()
+    val inside = relative != null && relative.path.isNotEmpty() && !relative.path.startsWith("..") && !relative.isAbsolute
+    return if (inside) relative!!.path.replace(File.separatorChar, '/') else dir.absolutePath
+}
+
 @Composable
 actual fun rememberFolderPicker(onPicked: (PickedFolder) -> Unit): () -> Unit {
     val current = rememberUpdatedState(onPicked)
@@ -20,7 +27,9 @@ actual fun rememberFolderPicker(onPicked: (PickedFolder) -> Unit): () -> Unit {
         val chooser = chooser(JFileChooser.DIRECTORIES_ONLY)
         if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
             val dir: File = chooser.selectedFile
-            current.value(PickedFolder(dir.absolutePath, dir.name.ifBlank { dir.absolutePath }))
+            current.value(
+                PickedFolder(dir.absolutePath, homeRelativeLabel(dir, File(System.getProperty("user.home").orEmpty()))),
+            )
         }
     }
 }

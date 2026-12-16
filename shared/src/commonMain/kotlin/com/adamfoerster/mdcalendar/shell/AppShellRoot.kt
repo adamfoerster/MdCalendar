@@ -1,5 +1,7 @@
 package com.adamfoerster.mdcalendar.shell
 
+import com.adamfoerster.mdcalendar.core.presentation.FormFactor
+import com.adamfoerster.mdcalendar.core.presentation.formFactorFor
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable

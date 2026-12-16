@@ -9,7 +9,7 @@ import com.adamfoerster.mdcalendar.feature.calendar.CalendarScreen
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarToolbarNav
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
 import com.adamfoerster.mdcalendar.shell.AppShell
-import com.adamfoerster.mdcalendar.shell.FormFactor
+import com.adamfoerster.mdcalendar.core.presentation.FormFactor
 import com.adamfoerster.mdcalendar.shell.SearchPlaceholder
 import com.adamfoerster.mdcalendar.shell.ShellNav
 import org.jetbrains.skia.Bitmap

@@ -43,5 +43,7 @@ object MdIcons {
     val Folder: ImageVector by lazy {
         icon("Folder", "M3 7a1 1 0 011-1h5l2 2h8a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1z")
     }
+    val Check: ImageVector by lazy { icon("Check", "M5 12.5l4.5 4.5L19 7") }
+    val Info: ImageVector by lazy { icon("Info", circle(12f, 12f, 8.5f), "M12 11v5M12 8h.01") }
     val Close: ImageVector by lazy { icon("Close", "M6 6l12 12M18 6L6 18") }
 }

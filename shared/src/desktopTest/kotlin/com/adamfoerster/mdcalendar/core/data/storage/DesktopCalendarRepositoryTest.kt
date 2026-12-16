@@ -130,4 +130,35 @@ class DesktopCalendarRepositoryTest {
         assertTrue(files.single().readText().contains("tags: [igreja]\n"))
         assertEquals("Nota 2", repo.listEvents().single().title)
     }
+
+    @Test
+    fun `counting notes walks subfolders, skips dot folders and non markdown files`() = runTest {
+        val dir = root.resolve("counted").apply { mkdirs() }
+        dir.resolve("a.md").writeText("a")
+        dir.resolve("notes/deep").mkdirs()
+        dir.resolve("notes/b.md").writeText("b")
+        dir.resolve("notes/deep/c.md").writeText("c")
+        dir.resolve(".obsidian").mkdirs()
+        dir.resolve(".obsidian/d.md").writeText("d")
+        dir.resolve("x.txt").writeText("x")
+        assertEquals(3, repo.countMarkdownNotes(dir.absolutePath))
+    }
+
+    @Test
+    fun `counting notes in an empty folder gives zero and in a missing one gives null`() = runTest {
+        val empty = root.resolve("empty").apply { mkdirs() }
+        assertEquals(0, repo.countMarkdownNotes(empty.absolutePath))
+        assertNull(repo.countMarkdownNotes(root.resolve("nope").absolutePath))
+    }
+
+    @Test
+    fun `counting notes neither changes the active folder nor writes anything`() = runTest {
+        val dir = root.resolve("readonly").apply { mkdirs() }
+        dir.resolve("a.md").writeText("a")
+        repo.setFolder(root.resolve("vault2").apply { mkdirs() }.absolutePath, "vault2")
+        val before = dir.walkTopDown().map { it.name }.sorted().toList()
+        repo.countMarkdownNotes(dir.absolutePath)
+        assertEquals("vault2", repo.activeFolderLabel())
+        assertEquals(before, dir.walkTopDown().map { it.name }.sorted().toList())
+    }
 }
