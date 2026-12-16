@@ -15,6 +15,7 @@ object IcsImporter {
         var imported = 0
         for (raw in IcsParser.parse(text).events) {
             if ((raw.title to raw.start) in known) continue
+            val category = raw.categories.firstNotNullOfOrNull { CategoryKeys.parse(it) }
             val event = CalendarEvent(
                 id = "",
                 title = raw.title,
@@ -23,6 +24,8 @@ object IcsImporter {
                 location = raw.location,
                 description = raw.description,
                 allDay = raw.allDay,
+                category = category,
+                extraFrontmatter = if (category == null) MarkdownCodec.categoryLabelLines(raw.categories) else emptyList(),
             )
             if (!event.isValid()) continue
             if (runCatching { save(event) }.isSuccess) imported++

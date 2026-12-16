@@ -31,6 +31,7 @@ object IcsParser {
         val allDay: Boolean,
         val location: String?,
         val description: String?,
+        val categories: List<String> = emptyList(),
     )
 
     fun parse(text: String): ParseResult {
@@ -50,6 +51,7 @@ object IcsParser {
         var location: String? = null
         var description: String? = null
         var descriptionPart = StringBuilder()
+        var categories = mutableListOf<String>()
         var currentKey: String? = null
         var currentParams = emptyMap<String, String>()
 
@@ -60,6 +62,7 @@ object IcsParser {
                 uid = null; title = ""; summaryPart = StringBuilder()
                 start = null; startAllDay = false; end = null; endAllDay = false
                 location = null; description = null; descriptionPart = StringBuilder()
+                categories = mutableListOf()
                 currentKey = null
                 continue
             }
@@ -81,6 +84,7 @@ object IcsParser {
                             allDay = startAllDay,
                             location = location?.trim()?.takeIf { it.isNotEmpty() },
                             description = description?.trim()?.takeIf { it.isNotEmpty() },
+                            categories = categories.toList(),
                         )
                     }
                 }
@@ -124,6 +128,10 @@ object IcsParser {
                 }
                 "DESCRIPTION" -> {
                     descriptionPart = StringBuilder(unescape(value))
+                    currentKey = null
+                }
+                "CATEGORIES" -> {
+                    categories += splitCategories(value)
                     currentKey = null
                 }
                 "DTSTART" -> {
@@ -193,6 +201,25 @@ object IcsParser {
             return Pair(instant.toLocalDateTime(TimeZone.currentSystemDefault()), false)
         }
         return Pair(local, false)
+    }
+
+    /** Splits on unescaped commas, unescapes each value, trims it and drops blanks. */
+    private fun splitCategories(value: String): List<String> {
+        val out = mutableListOf<String>()
+        val cur = StringBuilder()
+        var i = 0
+        while (i < value.length) {
+            val c = value[i]
+            if (c == '\\' && i + 1 < value.length) {
+                val n = value[i + 1]
+                cur.append(if (n == 'n' || n == 'N') ' ' else n)
+                i += 2
+            } else if (c == ',') {
+                out += cur.toString(); cur.clear(); i++
+            } else { cur.append(c); i++ }
+        }
+        out += cur.toString()
+        return out.map { it.trim() }.filter { it.isNotEmpty() }
     }
 
     private fun unescape(value: String): String =

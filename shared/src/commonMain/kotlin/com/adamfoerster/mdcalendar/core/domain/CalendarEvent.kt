@@ -15,6 +15,9 @@ data class CalendarEvent(
     val location: String? = null,
     val description: String? = null,
     val allDay: Boolean = false,
+    val category: EventCategory? = null,
+    /** Frontmatter lines this app does not understand, written back verbatim. */
+    val extraFrontmatter: List<String> = emptyList(),
 ) {
     fun isValid(): Boolean = title.isNotBlank() && end >= start
 

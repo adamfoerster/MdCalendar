@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class IcsImporterTest {
     private fun ics(vararg events: Pair<String, String>) = buildString {
@@ -40,5 +41,40 @@ class IcsImporterTest {
             if (calls++ == 0) error("disk full")
         }
         assertEquals(1, n)
+    }
+
+    private fun icsWithCategories(vararg lines: String) =
+        (listOf("BEGIN:VCALENDAR", "BEGIN:VEVENT", "DTSTART:20261201T100000", "DTEND:20261201T110000", "SUMMARY:X") + lines +
+            listOf("END:VEVENT", "END:VCALENDAR")).joinToString("\r\n")
+
+    private suspend fun importOne(vararg lines: String): CalendarEvent {
+        val saved = mutableListOf<CalendarEvent>()
+        IcsImporter.import(icsWithCategories(*lines), emptyList()) { saved += it }
+        return saved.single()
+    }
+
+    @Test
+    fun `a matching category is set`() = runTest {
+        assertEquals(com.adamfoerster.mdcalendar.core.domain.EventCategory.WORK, importOne("CATEGORIES:Work").category)
+    }
+
+    @Test
+    fun `the first category that resolves wins`() = runTest {
+        val e = importOne("CATEGORIES:Meeting,Família")
+        assertEquals(com.adamfoerster.mdcalendar.core.domain.EventCategory.FAMILY, e.category)
+    }
+
+    @Test
+    fun `one unmatched label is written into the note under the category key`() = runTest {
+        val e = importOne("CATEGORIES:Holiday")
+        assertEquals(null, e.category)
+        assertTrue(com.adamfoerster.mdcalendar.core.data.markdown.MarkdownCodec.encode(e).lines().contains("category: \"Holiday\""))
+    }
+
+    @Test
+    fun `several unmatched labels are written as a list`() = runTest {
+        val e = importOne("CATEGORIES:Holiday,Trip")
+        assertEquals(null, e.category)
+        assertTrue(com.adamfoerster.mdcalendar.core.data.markdown.MarkdownCodec.encode(e).lines().contains("category: [\"Holiday\", \"Trip\"]"))
     }
 }

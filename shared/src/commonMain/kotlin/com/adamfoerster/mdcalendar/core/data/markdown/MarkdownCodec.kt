@@ -1,100 +1,157 @@
 package com.adamfoerster.mdcalendar.core.data.markdown
 
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
+import com.adamfoerster.mdcalendar.core.domain.EventCategory
+import com.adamfoerster.mdcalendar.core.domain.datetime.minusDays
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusHours
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 
 /**
- * Serializa eventos para o formato Markdown legível e parseia de volta.
- *
- * Formato:
+ * Event note <-> [CalendarEvent]. Vault format 2 (1.0.0), YAML frontmatter that Obsidian shows as properties:
  * ```
- * # Título do evento
+ * ---
+ * start: 2026-12-15T09:00
+ * end: 2026-12-15T10:30
+ * location: "Sala 1"
+ * category: work
+ * ---
+ * # Title
  *
- * - Início: 2026-12-15 09:00
- * - Fim: 2026-12-15 10:00
- * - Dia inteiro: Sim
- * - Local: Sala 1
- *
- * Descrição livre em Markdown.
+ * Description in Markdown.
  * ```
+ * All-day events: `start: 2026-12-25`, `allDay: true`, and `end` (the inclusive last day) only if it spans several days.
+ * Keys the app does not know are kept verbatim in [CalendarEvent.extraFrontmatter]. Reading is lenient; notes written
+ * by 0.4.0 and older (`- Início:` bullets, no frontmatter) are still read and are rewritten in format 2 when saved.
  */
 object MarkdownCodec {
-
-    private const val START_PREFIX = "- Início: "
-    private const val END_PREFIX = "- Fim: "
-    private const val ALLDAY_PREFIX = "- Dia inteiro: "
-    private const val LOCATION_PREFIX = "- Local: "
+    private val KNOWN = setOf("start", "end", "allday", "location", "category")
 
     fun encode(event: CalendarEvent): String {
-        val sb = StringBuilder()
-        sb.appendLine("# ${event.title.trim()}")
-        sb.appendLine()
-        sb.appendLine(START_PREFIX + formatDateTime(event.start))
-        sb.appendLine(END_PREFIX + formatDateTime(event.end))
-        if (event.allDay) sb.appendLine(ALLDAY_PREFIX + "Sim")
-        if (!event.location.isNullOrBlank()) sb.appendLine(LOCATION_PREFIX + event.location.trim())
-        if (!event.description.isNullOrBlank()) {
-            sb.appendLine()
-            sb.appendLine(event.description.trim())
-            sb.appendLine()
+        val keys = mutableListOf<String>()
+        val lines = mutableListOf<String>()
+        fun put(key: String, line: String) { keys += key.lowercase(); lines += line }
+        if (event.allDay) {
+            put("start", "start: " + dateOnly(event.start.date))
+            val last = event.end.date.minusDays(1)
+            if (last > event.start.date) put("end", "end: " + dateOnly(last))
+            put("allDay", "allDay: true")
+        } else {
+            put("start", "start: " + dateTime(event.start))
+            put("end", "end: " + dateTime(event.end))
         }
+        if (!event.location.isNullOrBlank()) put("location", "location: " + Frontmatter.quote(event.location.trim()))
+        event.category?.let { put("category", "category: " + CategoryKeys.key(it)) }
+
+        var dropping = false
+        for (line in event.extraFrontmatter) {
+            val startsBlock = line.isNotEmpty() && !line.first().isWhitespace() && !line.startsWith("- ")
+            if (startsBlock) dropping = Frontmatter.keyOf(line) in keys
+            if (!dropping) lines += line
+        }
+
+        val sb = StringBuilder("---\n")
+        lines.forEach { sb.append(it).append('\n') }
+        sb.append("---\n# ").append(event.title.trim()).append('\n')
+        if (!event.description.isNullOrBlank()) sb.append('\n').append(event.description.trim()).append('\n')
         return sb.toString()
     }
 
     fun decode(fileName: String, content: String): CalendarEvent? {
-        val title = Regex("""^#\s+(.+)$""", RegexOption.MULTILINE).find(content)
-            ?.groupValues?.get(1)?.trim().orEmpty()
-        if (title.isEmpty()) return null
+        val note = Frontmatter.split(content)
+        val fm = note.frontmatter
 
-        val start = parseDateTimeField(content, START_PREFIX) ?: return null
-        val end = parseDateTimeField(content, END_PREFIX) ?: start
-        val allDay = content.contains(ALLDAY_PREFIX + "Sim")
-        val location = Regex("""(?m)^- Local:\s*(.+)$""")
-            .find(content)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
-        val description = descriptionOf(content)
+        var start: LocalDateTime? = null
+        var startDateOnly = false
+        var end: LocalDateTime? = null
+        var allDayFlag: Boolean? = null
+        var location: String? = null
+        var category: EventCategory? = null
+        val extra = mutableListOf<String>()
 
-        val fallbackEnd = if (allDay) start.plusDays(1) else start.plusHours(1)
+        if (fm != null) {
+            for (block in Frontmatter.blocks(fm)) {
+                val first = block.first()
+                val key = Frontmatter.keyOf(first)
+                val single = block.dropLastWhile { it.isBlank() }.size == 1
+                val value = Frontmatter.unquote(Frontmatter.rawValue(first))
+                var ok = false
+                if (key in KNOWN && single) when (key) {
+                    "start" -> parseDate(value)?.let { if (start == null) { start = it.first; startDateOnly = it.second; ok = true } }
+                    "end" -> parseDate(value)?.let { if (end == null) { end = it.first; ok = true } }
+                    "allday" -> when (value.lowercase()) {
+                        "true", "yes" -> { allDayFlag = true; ok = true }
+                        "false", "no" -> { allDayFlag = false; ok = true }
+                    }
+                    "location" -> if (location == null) { location = value.trim().takeIf { it.isNotEmpty() }; ok = true }
+                    "category" -> CategoryKeys.parse(value)?.let { if (category == null) { category = it; ok = true } }
+                }
+                if (!ok) extra += block else extra += block.takeLastWhile { it.isBlank() }
+            }
+        }
+
+        val s = start
+        if (s == null) {
+            val legacy = LegacyBulletFormat.decode(fileName, note.body.joinToString("\n")) ?: return null
+            return legacy.copy(category = category, extraFrontmatter = extra)
+        }
+
+        val title = titleOf(note.body) ?: return null
+        val allDay = allDayFlag ?: startDateOnly
+        val e = end
+        val (realStart, realEnd) = if (allDay) {
+            val day = LocalDateTime(s.date, LocalTime(0, 0))
+            day to if (e != null && e.date >= s.date) LocalDateTime(e.date.plusDays(1), LocalTime(0, 0)) else day.plusDays(1)
+        } else {
+            s to if (e != null && e >= s) e else s.plusHours(1)
+        }
+        val titleIndex = note.body.indexOfFirst { titleRegex.matches(it) }
+        val description = note.body.drop(titleIndex + 1).joinToString("\n").trim().takeIf { it.isNotEmpty() }
         return CalendarEvent(
             id = idFromFile(fileName),
             title = title,
-            start = start,
-            end = if (end < start) fallbackEnd else end,
+            start = realStart,
+            end = realEnd,
             location = location,
             description = description,
             allDay = allDay,
+            category = category,
+            extraFrontmatter = extra,
         )
     }
 
-    /** Tudo o que vem depois do título e do bloco de metadados (`- Início:`, `- Fim:`, …). */
-    private fun descriptionOf(content: String): String? {
-        val lines = content.lines()
-        val titleIndex = lines.indexOfFirst { Regex("""^#\s+.+$""").matches(it) }
-        if (titleIndex < 0) return null
-        val metadata = listOf(START_PREFIX, END_PREFIX, ALLDAY_PREFIX, LOCATION_PREFIX)
-        var i = titleIndex + 1
-        while (i < lines.size && (lines[i].isBlank() || metadata.any { lines[i].startsWith(it) })) i++
-        return lines.drop(i).joinToString("\n").trim().takeIf { it.isNotEmpty() }
+    /** `category` lines for `.ics` labels no [EventCategory] matches: the labels stay in the note, in the same key. */
+    fun categoryLabelLines(labels: List<String>): List<String> = when (labels.size) {
+        0 -> emptyList()
+        1 -> listOf("category: " + Frontmatter.quote(labels.single()))
+        else -> listOf("category: [" + labels.joinToString(", ") { Frontmatter.quote(it) } + "]")
     }
 
-    private fun parseDateTimeField(content: String, prefix: String): LocalDateTime? {
-        val line = content.lines().firstOrNull { it.startsWith(prefix) } ?: return null
-        val raw = line.removePrefix(prefix).trim()
-        // yyyy-MM-dd HH:mm  |  yyyy-MM-ddTTHH:mm  |  yyyy-MM-dd
-        val regex = Regex("""(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?""")
-        val m = regex.find(raw) ?: return null
-        val date = LocalDate(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt())
-        val hour = m.groupValues[4].toIntOrNull() ?: 0
-        val minute = m.groupValues[5].toIntOrNull() ?: 0
-        return LocalDateTime(date, kotlinx.datetime.LocalTime(hour, minute))
+    private val titleRegex = Regex("""^#\s+(.+)$""")
+
+    private fun titleOf(body: List<String>): String? =
+        body.firstNotNullOfOrNull { titleRegex.find(it)?.groupValues?.get(1)?.trim() }?.takeIf { it.isNotEmpty() }
+
+    private val dateRegex = Regex(
+        """^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?\s*(?:Z|[+-]\d{2}:?\d{2})?$""",
+    )
+
+    /** (wall-clock date time, date-only?). Any zone suffix is ignored. */
+    private fun parseDate(raw: String): Pair<LocalDateTime, Boolean>? {
+        val m = dateRegex.find(raw.trim()) ?: return null
+        return runCatching {
+            val date = LocalDate(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt())
+            val hasTime = m.groupValues[4].isNotEmpty()
+            val time = if (hasTime) LocalTime(m.groupValues[4].toInt(), m.groupValues[5].toInt()) else LocalTime(0, 0)
+            LocalDateTime(date, time) to !hasTime
+        }.getOrNull()
     }
 
-    private fun formatDateTime(dateTime: LocalDateTime): String {
-        val d = "%04d-%02d-%02d".format(dateTime.year, dateTime.monthNumber, dateTime.dayOfMonth)
-        return "$d %02d:%02d".format(dateTime.hour, dateTime.minute)
-    }
+    private fun dateOnly(d: LocalDate) = "%04d-%02d-%02d".format(d.year, d.monthNumber, d.dayOfMonth)
+
+    private fun dateTime(dt: LocalDateTime) = dateOnly(dt.date) + "T%02d:%02d".format(dt.hour, dt.minute)
 
     /** O id vem depois do `__` do nome do arquivo (`<data>_<slug>__<id>.md`); versões antigas gravaram `.md.md`. */
     fun idFromFile(fileName: String): String {

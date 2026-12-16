@@ -155,4 +155,17 @@ class CalendarViewModelTest {
         assertNull(vm.state.value.folderLabel)
         assertEquals(CalendarUiEvent.UsingDefaultFolder, vm.events.first())
     }
+
+    @Test
+    fun `saving keeps the category and the unknown frontmatter`() {
+        val repo = FakeCalendarRepository()
+        val vm = vm(repo)
+        val e = ev.copy(
+            category = com.adamfoerster.mdcalendar.core.domain.EventCategory.STUDY,
+            extraFrontmatter = listOf("tags: [x]"),
+        )
+        vm.onAction(CalendarAction.NewEvent)
+        vm.onAction(CalendarAction.SaveEvent(e))
+        assertEquals(listOf(e), vm.state.value.events)
+    }
 }

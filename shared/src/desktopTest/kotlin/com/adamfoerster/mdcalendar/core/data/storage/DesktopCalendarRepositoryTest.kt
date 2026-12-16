@@ -91,4 +91,43 @@ class DesktopCalendarRepositoryTest {
         assertEquals("pt", again.languageTag)
         assertNull(again.lastSeenVersion)
     }
+
+    @Test
+    fun `a saved file holds exactly the encoded event`() = runTest {
+        val saved = repo.saveEvent(event().copy(category = com.adamfoerster.mdcalendar.core.domain.EventCategory.FAMILY))
+        val file = defaultDir.listFiles().orEmpty().single()
+        assertEquals(com.adamfoerster.mdcalendar.core.data.markdown.MarkdownCodec.encode(saved), file.readText())
+        assertEquals(saved, repo.listEvents().single())
+        assertTrue(file.readText().contains("category: family\n"))
+    }
+
+    @Test
+    fun `editing a legacy note rewrites it in format 2 in one file`() = runTest {
+        defaultDir.mkdirs()
+        defaultDir.resolve("2026-12-20_velho__ev-old.md")
+            .writeText("# Velho\n\n- Início: 2026-12-20 09:30\n- Fim: 2026-12-20 10:30\n- Local: Casa\n\nTexto.\n\n")
+        val listed = repo.listEvents().single()
+        assertEquals("Velho", listed.title)
+        repo.saveEvent(listed.copy(title = "Novo"))
+        val files = defaultDir.listFiles().orEmpty()
+        assertEquals(1, files.size)
+        assertTrue(files.single().readText().startsWith("---\nstart: "))
+        val again = repo.listEvents().single()
+        assertEquals("ev-old", again.id)
+        assertEquals("Novo", again.title)
+        assertEquals("Casa", again.location)
+    }
+
+    @Test
+    fun `editing a format 2 note keeps its unknown keys`() = runTest {
+        defaultDir.mkdirs()
+        defaultDir.resolve("2026-12-20_nota__ev-keep.md")
+            .writeText("---\nstart: 2026-12-20T09:30\nend: 2026-12-20T10:30\ntags: [igreja]\n---\n# Nota\n")
+        val listed = repo.listEvents().single()
+        repo.saveEvent(listed.copy(title = "Nota 2"))
+        val files = defaultDir.listFiles().orEmpty()
+        assertEquals(1, files.size)
+        assertTrue(files.single().readText().contains("tags: [igreja]\n"))
+        assertEquals("Nota 2", repo.listEvents().single().title)
+    }
 }

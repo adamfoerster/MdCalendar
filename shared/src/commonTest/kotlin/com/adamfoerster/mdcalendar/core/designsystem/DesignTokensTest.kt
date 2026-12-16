@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.adamfoerster.mdcalendar.core.presentation.tone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -79,5 +80,13 @@ class DesignTokensTest {
         assertEquals(13.sp, t.mono.fontSize)
         assertEquals(20.sp, t.mono.lineHeight)
         assertEquals(FontFamily.Monospace, t.mono.fontFamily)
+    }
+
+    @Test
+    fun event_categories_map_to_the_design_tones() {
+        assertEquals(
+            listOf(CategoryTone.WORK, CategoryTone.FAMILY, CategoryTone.STUDY, CategoryTone.PERSONAL),
+            com.adamfoerster.mdcalendar.core.domain.EventCategory.entries.map { it.tone() },
+        )
     }
 }

@@ -1,5 +1,7 @@
 package com.adamfoerster.mdcalendar.core.i18n
 
+import com.adamfoerster.mdcalendar.core.domain.EventCategory
+
 /** Supported UI languages. Default is English. [displayName] is the endonym, shown untranslated in the selector. */
 enum class Lang(val tag: String, val displayName: String) {
     EN("en", "English"),
@@ -29,6 +31,7 @@ data class Strings(
     val onboarding: OnboardingStrings,
     val settings: SettingsStrings,
     val shell: ShellStrings,
+    val category: CategoryStrings,
 )
 
 data class CommonStrings(
@@ -186,6 +189,14 @@ val EnglishStrings = Strings(
         comingSoonTitle = "Coming soon",
         searchComingSoonBody = "Searching your events arrives in a coming version.",
     ),
+    category = CategoryStrings(
+        label = "Category",
+        none = "No category",
+        work = "Work",
+        family = "Family",
+        study = "Study",
+        personal = "Personal",
+    ),
 )
 
 val PortugueseStrings = Strings(
@@ -269,6 +280,14 @@ val PortugueseStrings = Strings(
         searchPlaceholder = "Buscar eventos",
         comingSoonTitle = "Em breve",
         searchComingSoonBody = "A busca de eventos chega numa próxima versão.",
+    ),
+    category = CategoryStrings(
+        label = "Categoria",
+        none = "Sem categoria",
+        work = "Trabalho",
+        family = "Família",
+        study = "Estudo",
+        personal = "Pessoal",
     ),
 )
 
@@ -354,12 +373,37 @@ val SpanishStrings = Strings(
         comingSoonTitle = "Próximamente",
         searchComingSoonBody = "La búsqueda de eventos llega en una próxima versión.",
     ),
+    category = CategoryStrings(
+        label = "Categoría",
+        none = "Sin categoría",
+        work = "Trabajo",
+        family = "Familia",
+        study = "Estudio",
+        personal = "Personal",
+    ),
 )
 
 fun stringsFor(lang: Lang): Strings = when (lang) {
     Lang.EN -> EnglishStrings
     Lang.PT -> PortugueseStrings
     Lang.ES -> SpanishStrings
+}
+
+/** Event category names, shown with the colour (never colour alone). */
+data class CategoryStrings(
+    val label: String,
+    val none: String,
+    val work: String,
+    val family: String,
+    val study: String,
+    val personal: String,
+) {
+    fun of(category: EventCategory): String = when (category) {
+        EventCategory.WORK -> work
+        EventCategory.FAMILY -> family
+        EventCategory.STUDY -> study
+        EventCategory.PERSONAL -> personal
+    }
 }
 
 /** The app shell: phone tab bar, desktop sidebar/toolbar, search placeholder. */
