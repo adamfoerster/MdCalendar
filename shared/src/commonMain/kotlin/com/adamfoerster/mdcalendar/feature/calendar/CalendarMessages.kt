@@ -12,4 +12,6 @@ fun calendarMessage(event: CalendarUiEvent, t: CalendarStrings): String = when (
     CalendarUiEvent.FolderChanged -> t.folderChanged
     CalendarUiEvent.UsingDefaultFolder -> t.usingDefaultFolder
     CalendarUiEvent.SaveFailed -> t.saveFailed
+    CalendarUiEvent.Deleted -> t.eventDeleted
+    CalendarUiEvent.DeleteFailed -> t.deleteFailed
 }

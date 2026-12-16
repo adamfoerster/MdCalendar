@@ -6,6 +6,7 @@ import com.adamfoerster.mdcalendar.feature.calendar.CalendarState
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 
 object ScreenFixtures {
     val today = LocalDate(2026, 12, 15)
@@ -56,5 +57,32 @@ object ScreenFixtures {
     )
 
     fun weekState(cursor: LocalDate = today, events: List<CalendarEvent> = weekEvents) =
-        state(ViewMode.WEEK, events).copy(cursor = cursor, selectedDay = cursor, now = kotlinx.datetime.LocalTime(15, 23))
+        state(ViewMode.WEEK, events).copy(cursor = cursor, selectedDay = cursor, now = LocalTime(15, 23))
+
+    /** The m4 day (2026-12-15): the all-day deadline and the four timed events, plus a PERSONAL one so every category shows. */
+    val dayEvents: List<CalendarEvent> = events.filter { it.start.date == today && it.id in listOf("a", "b", "c", "d", "e") } +
+        ev("p", "Academia", 15, 12, 30, 13, 30, cat = EventCategory.PERSONAL)
+
+    /** The Day view of [day] (today = [todayDate], clock 15:23); [openEventId] opens the desktop panel. */
+    fun dayState(
+        day: LocalDate = today,
+        todayDate: LocalDate = today,
+        events: List<CalendarEvent> = dayEvents,
+        openEventId: String? = null,
+    ) = state(ViewMode.DAY, events).copy(
+        today = todayDate, cursor = day, selectedDay = day, now = LocalTime(15, 23), openEventId = openEventId,
+    )
+
+    /** An event with a long title, a location, a description and an unknown frontmatter key. */
+    val longEvent = CalendarEvent(
+        "long1", "Reunião de pais na escola com a coordenação pedagógica",
+        LocalDateTime(2026, 12, 15, 19, 0), LocalDateTime(2026, 12, 15, 20, 30),
+        location = "Escola Estadual Professora Maria Aparecida · Sala 4",
+        description = "Levar os documentos e a lista de materiais do próximo semestre.",
+        category = EventCategory.FAMILY, extraFrontmatter = listOf("alarm: -30m"),
+    )
+
+    /** The Event screen of [event] (it is the only event, open). */
+    fun eventState(event: CalendarEvent = longEvent) =
+        dayState(day = event.start.date, events = listOf(event), openEventId = event.id)
 }

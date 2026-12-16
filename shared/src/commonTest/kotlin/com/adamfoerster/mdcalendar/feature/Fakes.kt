@@ -19,6 +19,10 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
     var setFolderFailure: Throwable? = null
     /** When set, countMarkdownNotes throws it. */
     var countFailure: Throwable? = null
+    /** When set, deleteEvent throws it. */
+    var deleteFailure: Throwable? = null
+    /** When set, saveEvent returns the event under this id (the file was renamed). */
+    var saveIdOverride: String? = null
 
     override suspend fun activeFolderLabel(): String? = folder.second
     override suspend fun setFolder(treeUri: String?, label: String?) {
@@ -28,12 +32,15 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
     override suspend fun listEvents(): List<CalendarEvent> = stored.sortedBy { it.start }
     override suspend fun saveEvent(event: CalendarEvent): CalendarEvent {
         if (failSave) error("disk full")
-        val saved = event.copy(id = event.id.ifBlank { "ev-${stored.size + 1}" })
+        val saved = event.copy(id = saveIdOverride ?: event.id.ifBlank { "ev-${stored.size + 1}" })
         stored.removeAll { it.id == saved.id }
         stored += saved
         return saved
     }
-    override suspend fun deleteEvent(event: CalendarEvent) { stored.removeAll { it.id == event.id } }
+    override suspend fun deleteEvent(event: CalendarEvent) {
+        deleteFailure?.let { throw it }
+        stored.removeAll { it.id == event.id }
+    }
     override suspend fun importIcs(text: String): Int {
         if (importFails) error("boom")
         imports += text

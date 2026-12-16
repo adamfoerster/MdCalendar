@@ -3,12 +3,19 @@ package com.adamfoerster.mdcalendar.shell
 import com.adamfoerster.mdcalendar.core.presentation.FormFactor
 import com.adamfoerster.mdcalendar.core.presentation.formFactorFor
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +34,8 @@ import com.adamfoerster.mdcalendar.feature.calendar.CalendarScreen
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarSidebar
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarToolbarNav
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarViewModel
+import com.adamfoerster.mdcalendar.feature.calendar.PhoneEventScreen
+import com.adamfoerster.mdcalendar.feature.calendar.eventSnackbarBottom
 import com.adamfoerster.mdcalendar.feature.calendar.calendarMessage
 import com.adamfoerster.mdcalendar.feature.settings.SettingsDialog
 import kotlinx.coroutines.delay
@@ -106,6 +115,22 @@ fun AppShellRoot(
             },
             searchContent = { SearchPlaceholder(form) },
         )
+
+        PlatformBackHandler(enabled = app.nav.canGoBack) { onAppAction(AppAction.Back) }
+
+        // m5: on the phone the open event is a full page over the whole shell (no tab bar, no FAB), with its own snackbar.
+        val eventPage = form == FormFactor.PHONE && state.openEvent != null
+        if (eventPage) {
+            PhoneEventScreen(state, viewModel::onAction)
+            SnackbarHost(
+                snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = eventSnackbarBottom(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())),
+            )
+        }
+        // After the handler above, so it wins: Back closes the event page and leaves the tab, day and scroll as they were.
+        PlatformBackHandler(enabled = eventPage) { viewModel.onAction(CalendarAction.CloseEvent) }
     }
 
     CalendarDialogs(state, viewModel::onAction)
@@ -125,6 +150,4 @@ fun AppShellRoot(
             onDismiss = { onAppAction(AppAction.CloseSettings) },
         )
     }
-
-    PlatformBackHandler(enabled = app.nav.canGoBack) { onAppAction(AppAction.Back) }
 }

@@ -159,3 +159,31 @@ object MdWeekDimens {
     /** A touch target of the "+N more" link in the all-day row. */
     val moreMinHeight: Dp = 24.dp
 }
+
+/** Fixed measurements of the Day screen (m4 / d4) and the Event screen (m5 / d4 panel). */
+object MdDayDimens {
+    val phoneHourHeight: Dp = 52.dp
+    val panelWidth: Dp = 392.dp
+    val allDayChipMinHeight: Dp = 28.dp
+    val allDayChipPadV: Dp = 4.dp
+    val allDayChipPadH: Dp = 10.dp
+    val allDayChipTextSize: TextUnit = 13.sp
+    val allDayChipTextLine: TextUnit = 18.sp
+    val selectedRing: Dp = 2.dp
+    val eventBodyPadTop: Dp = 20.dp
+    /** Keeps the Event page's snackbar above its Delete / Edit footer. */
+    val eventSnackbarBottom: Dp = 84.dp
+    val eventTitleGap: Dp = 10.dp
+    val kvPadV: Dp = 12.dp
+    val kvIconGap: Dp = 12.dp
+    val fileNameSize: TextUnit = 12.sp
+    val fileNameLine: TextUnit = 18.sp
+    val chipHeight: Dp = 24.dp
+    val chipPadH: Dp = 10.dp
+    val chipSquare: Dp = 8.dp
+    val chipGap: Dp = 6.dp
+    val panelHeadPadTop: Dp = 16.dp
+    val panelHeadPadEnd: Dp = 16.dp
+    val panelPadH: Dp = 24.dp
+    val panelFootPadBottom: Dp = 24.dp
+}

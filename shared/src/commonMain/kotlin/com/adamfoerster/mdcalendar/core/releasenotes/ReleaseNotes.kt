@@ -32,6 +32,28 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.4.0",
+            features = listOf(
+                LocalizedText(
+                    "New Day and Event screens: see your day hour by hour, and tap an event to see all its details, including the note it lives in. Edit or delete it from there; deleting now asks first.",
+                    "Novas telas de Dia e Evento: veja seu dia hora a hora e toque num evento para ver todos os detalhes, inclusive a nota onde ele está salvo. Edite ou exclua a partir dali; excluir agora pede confirmação.",
+                    "Nuevas pantallas de Día y Evento: ve tu día hora por hora y toca un evento para ver todos sus detalles, incluida la nota donde está guardado. Edítalo o elimínalo desde ahí; eliminar ahora pide confirmación.",
+                ),
+            ),
+            fixes = listOf(
+                LocalizedText(
+                    "Deleting an event that cannot be removed no longer closes the app.",
+                    "Excluir um evento que não pode ser removido não fecha mais o app.",
+                    "Eliminar un evento que no se puede borrar ya no cierra la app.",
+                ),
+                LocalizedText(
+                    "On the phone, the top of each screen no longer hides under the status bar.",
+                    "No celular, o topo de cada tela não fica mais escondido sob a barra de status.",
+                    "En el móvil, la parte superior de cada pantalla ya no queda bajo la barra de estado.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.3.0",
             features = listOf(
                 LocalizedText(

@@ -5,6 +5,18 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-16
+
+### Added
+- Day and Event screens from the design handoff (m4/m5/d4). Phone: the day's all-day events and an hourly timeline with the current-time line; previous/next day. Tapping an event opens a full-screen Event page (when, where, description, the note's file name and frontmatter) with Edit and Delete; Back returns to where you were. Desktop: the day timeline with the selected event in a side panel; clicking an event in Month or Week opens it there.
+
+### Changed
+- Tapping an event no longer opens the editor directly; Edit is on the Event page. Deleting asks for confirmation (also from the editor).
+
+### Fixed
+- A failure while deleting an event no longer crashes the app; a message is shown and the event stays.
+- On the phone, the Month, Week and Day headers (and the Event page) no longer sit under the status bar, and the Event page buttons clear the navigation bar.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added
