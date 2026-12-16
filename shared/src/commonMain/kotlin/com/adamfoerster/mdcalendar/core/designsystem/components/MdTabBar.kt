@@ -25,10 +25,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.max
 import com.adamfoerster.mdcalendar.core.designsystem.MdShellDimens
 import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
 import androidx.compose.foundation.layout.RowScope
+
+/** The tab bar's bottom padding: at least [MdShellDimens.tabBarBottomPad], more when the navigation bar needs it. */
+fun tabBarBottomPadding(inset: Dp): Dp = max(MdShellDimens.tabBarBottomPad, inset)
 
 @Immutable
 data class MdTab(val icon: ImageVector, val label: String)
@@ -41,9 +45,10 @@ fun MdTabBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
+    bottomInsets: WindowInsets = WindowInsets.navigationBars,
 ) {
     val c = MdTheme.colors
-    val bottom = max(MdShellDimens.tabBarBottomPad, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    val bottom = tabBarBottomPadding(bottomInsets.asPaddingValues().calculateBottomPadding())
     Row(
         modifier = modifier
             .fillMaxWidth()

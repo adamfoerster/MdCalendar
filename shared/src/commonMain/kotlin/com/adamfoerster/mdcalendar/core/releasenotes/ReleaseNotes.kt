@@ -32,6 +32,21 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.4.1",
+            fixes = listOf(
+                LocalizedText(
+                    "The status bar icons are readable again when your phone is in dark mode.",
+                    "Os ícones da barra de status voltam a ficar legíveis quando o celular está no modo escuro.",
+                    "Los iconos de la barra de estado vuelven a ser legibles cuando el teléfono está en modo oscuro.",
+                ),
+                LocalizedText(
+                    "With 3-button navigation, the + button no longer covers the Search tab.",
+                    "Com a navegação de 3 botões, o botão + não cobre mais a aba Buscar.",
+                    "Con la navegación de 3 botones, el botón + ya no tapa la pestaña Buscar.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.4.0",
             features = listOf(
                 LocalizedText(

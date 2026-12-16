@@ -39,6 +39,7 @@ internal fun PhoneShell(
     onSelectTab: (ShellTab) -> Unit,
     onNewEvent: () -> Unit,
     systemInsets: WindowInsets,
+    navigationInsets: WindowInsets,
     page: @Composable () -> Unit,
 ) {
     val t = strings.shell
@@ -52,8 +53,16 @@ internal fun PhoneShell(
         Column(modifier = Modifier.fillMaxSize()) {
             // The status bar: the page (and its top bar) starts below it, on the same surface colour.
             Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(systemInsets).background(MdTheme.colors.surface))
+            // The FAB lives in the page box, so it is always just above the tab bar whatever the navigation inset.
             Box(modifier = Modifier.weight(1f)) {
                 page()
+                if (selected.showsNewEventButton) {
+                    NewEventButton(
+                        onClick = onNewEvent,
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                            .padding(end = MdShellDimens.fabEnd, bottom = MdShellDimens.fabGap),
+                    )
+                }
                 SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
             }
             MdTabBar(
@@ -61,29 +70,31 @@ internal fun PhoneShell(
                 selectedIndex = tabs.indexOfFirst { it.first == selected },
                 onSelect = { onSelectTab(tabs[it].first) },
                 label = t.viewsLabel,
+                bottomInsets = navigationInsets,
             )
         }
-        if (selected.showsNewEventButton) {
-            val shape = RoundedCornerShape(MdTheme.radii.md)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = MdShellDimens.fabEnd, bottom = MdShellDimens.fabBottom)
-                    .size(MdShellDimens.fabSize)
-                    .shadow(MdElevation.e2, shape)
-                    .clip(shape)
-                    .background(MdTheme.colors.primary)
-                    .clickable(role = Role.Button, onClick = onNewEvent)
-                    .semantics { contentDescription = t.newEvent },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    MdIcons.Plus,
-                    contentDescription = null,
-                    tint = MdTheme.colors.onPrimary,
-                    modifier = Modifier.size(MdShellDimens.iconLarge),
-                )
-            }
-        }
+    }
+}
+
+@Composable
+private fun NewEventButton(onClick: () -> Unit, modifier: Modifier) {
+    val t = strings.shell
+    val shape = RoundedCornerShape(MdTheme.radii.md)
+    Box(
+        modifier = modifier
+            .size(MdShellDimens.fabSize)
+            .shadow(MdElevation.e2, shape)
+            .clip(shape)
+            .background(MdTheme.colors.primary)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = t.newEvent },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            MdIcons.Plus,
+            contentDescription = null,
+            tint = MdTheme.colors.onPrimary,
+            modifier = Modifier.size(MdShellDimens.iconLarge),
+        )
     }
 }
