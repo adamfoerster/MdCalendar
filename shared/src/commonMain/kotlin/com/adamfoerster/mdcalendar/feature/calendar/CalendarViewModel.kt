@@ -38,8 +38,9 @@ class CalendarViewModel(
     fun onAction(action: CalendarAction) {
         when (action) {
             CalendarAction.Refresh -> refresh()
-            CalendarAction.PreviousMonth -> _state.update { it.copy(cursor = it.cursor.minusMonths(1)) }
-            CalendarAction.NextMonth -> _state.update { it.copy(cursor = it.cursor.plusMonths(1)) }
+            CalendarAction.PreviousMonth -> _state.update { val c = it.cursor.minusMonths(1); it.copy(cursor = c, selectedDay = c) }
+            CalendarAction.NextMonth -> _state.update { val c = it.cursor.plusMonths(1); it.copy(cursor = c, selectedDay = c) }
+            is CalendarAction.SelectDay -> _state.update { it.copy(selectedDay = action.date, cursor = action.date) }
             CalendarAction.GoToToday -> _state.update {
                 val now = today()
                 it.copy(today = now, cursor = now, selectedDay = now)

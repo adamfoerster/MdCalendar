@@ -99,4 +99,57 @@ class StringsTest {
             com.adamfoerster.mdcalendar.core.domain.EventCategory.entries.map { c.of(it) },
         )
     }
+
+    @Test
+    fun month_screen_lists_have_the_right_sizes_in_every_language() {
+        all.forEach { (lang, s) ->
+            assertEquals(7, s.common.weekdaysNarrow.size, "$lang weekdaysNarrow")
+            assertEquals(7, s.common.weekdaysLong.size, "$lang weekdaysLong")
+            assertEquals(12, s.common.monthsInSentence.size, "$lang monthsInSentence")
+        }
+    }
+
+    @Test
+    fun month_screen_patterns_keep_the_english_placeholders() {
+        val placeholder = Regex("""\{(\w+)}""")
+        fun keys(text: String) = placeholder.findAll(text).map { it.value }.toSet()
+        val get = listOf<(Strings) -> String>(
+            { it.common.dayHeadingPattern }, { it.calendar.moreEvents }, { it.calendar.eventCount },
+        )
+        all.forEach { (lang, s) -> get.forEach { g -> assertEquals(keys(g(EnglishStrings)), keys(g(s)), "$lang ${g(s)}") } }
+        assertEquals(setOf("{weekday}", "{month}", "{day}"), keys(EnglishStrings.common.dayHeadingPattern))
+        assertEquals(setOf("{n}"), keys(EnglishStrings.calendar.moreEvents))
+    }
+
+    @Test
+    fun month_screen_texts_are_filled_in_every_language() {
+        all.forEach { (lang, s) ->
+            assertTrue(s.calendar.eventCountOne.isNotBlank(), "$lang eventCountOne")
+            assertTrue(s.calendar.calendarsHeading.isNotBlank(), "$lang calendarsHeading")
+        }
+        assertEquals("1 event", EnglishStrings.calendar.eventCountOne)
+        assertEquals("+{n} mais", PortugueseStrings.calendar.moreEvents)
+        assertEquals("Calendarios", SpanishStrings.calendar.calendarsHeading)
+    }
+
+    @Test
+    fun day_heading_is_localized_without_zero_padding() {
+        val d = kotlinx.datetime.LocalDate(2026, 12, 15)
+        assertEquals("Tuesday, December 15", DateFormats.dayHeading(EnglishStrings.common, d))
+        assertEquals("Terça, 15 de dezembro", DateFormats.dayHeading(PortugueseStrings.common, d))
+        assertEquals("Martes, 15 de diciembre", DateFormats.dayHeading(SpanishStrings.common, d))
+        assertEquals("Sábado, 5 de dezembro", DateFormats.dayHeading(PortugueseStrings.common, kotlinx.datetime.LocalDate(2026, 12, 5)))
+    }
+
+    @Test
+    fun weekday_labels_rotate_to_the_first_day_of_the_week() {
+        assertEquals(
+            listOf("D", "S", "T", "Q", "Q", "S", "S"),
+            DateFormats.weekdayLabels(PortugueseStrings.common.weekdaysNarrow, kotlinx.datetime.DayOfWeek.SUNDAY),
+        )
+        assertEquals(
+            listOf("S", "T", "Q", "Q", "S", "S", "D"),
+            DateFormats.weekdayLabels(PortugueseStrings.common.weekdaysNarrow, kotlinx.datetime.DayOfWeek.MONDAY),
+        )
+    }
 }

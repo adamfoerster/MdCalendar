@@ -23,3 +23,9 @@ fun Modifier.endBorder(width: Dp, color: Color): Modifier = drawBehind {
     val w = width.toPx()
     drawRect(color, topLeft = Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height))
 }
+
+/** A rule along the start (left) edge, inside the bounds. */
+fun Modifier.startBorder(width: Dp, color: Color): Modifier = drawBehind {
+    val w = width.toPx()
+    drawRect(color, topLeft = Offset.Zero, size = androidx.compose.ui.geometry.Size(w, size.height))
+}

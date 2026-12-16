@@ -79,3 +79,34 @@ object MdShellDimens {
     val searchModalTop: Dp = 72.dp
     val searchModalBodyHeight: Dp = 240.dp
 }
+
+/** Fixed measurements of the Month screen (m2 phone / d2 desktop). */
+object MdMonthDimens {
+    val phoneCellHeight: Dp = 52.dp
+    val phoneDayCircle: Dp = 28.dp
+    val phoneDayNumberSize: TextUnit = 15.sp
+    val phoneSelectedRule: Dp = 2.dp
+    val phoneSidePad: Dp = 16.dp
+    val dot: Dp = 6.dp
+    val dotGap: Dp = 3.dp
+    val dotRadius: Dp = 1.dp
+    val desktopDayCircle: Dp = 26.dp
+    val cellPad: Dp = 6.dp
+    val pillHeight: Dp = 22.dp
+    val pillBar: Dp = 3.dp
+    val pillPadH: Dp = 6.dp
+    val agendaTimeWidth: Dp = 52.dp
+    val agendaBar: Dp = 3.dp
+    val agendaTitleSize: TextUnit = 16.sp
+    val agendaTitleLine: TextUnit = 22.sp
+    val agendaEndSize: TextUnit = 12.sp
+    val agendaFabClearance: Dp = 96.dp
+    val miniDayHeight: Dp = 30.dp
+    val markDot: Dp = 4.dp
+    val markInset: Dp = 5.dp
+    val categorySquare: Dp = 10.dp
+    val calItemMinHeight: Dp = 32.dp
+    val outAlphaPhone: Float = 0.7f
+    val outAlphaMini: Float = 0.6f
+    val outBgAlphaDesktop: Float = 0.35f
+}

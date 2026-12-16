@@ -50,6 +50,14 @@ data class CommonStrings(
     val monthTitlePattern: String,
     /** `{day}` `{month}` `{year}` */
     val fullDatePattern: String,
+    /** Monday first, one letter. */
+    val weekdaysNarrow: List<String>,
+    /** Monday first, full names. */
+    val weekdaysLong: List<String>,
+    /** January first, as written inside a sentence. */
+    val monthsInSentence: List<String>,
+    /** `{weekday}` `{month}` `{day}` */
+    val dayHeadingPattern: String,
 )
 
 data class CalendarStrings(
@@ -61,6 +69,12 @@ data class CalendarStrings(
     val weekOf: String,
     val noEventsToday: String,
     val allDay: String,
+    /** `{n}` */
+    val moreEvents: String,
+    val eventCountOne: String,
+    /** `{n}` */
+    val eventCount: String,
+    val calendarsHeading: String,
     /** `{n}` */
     val imported: String,
     val allAlreadyExist: String,
@@ -158,6 +172,13 @@ val EnglishStrings = Strings(
         weekdaysShort = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
         monthTitlePattern = "{month} {year}",
         fullDatePattern = "{month} {day}, {year}",
+        weekdaysNarrow = listOf("M", "T", "W", "T", "F", "S", "S"),
+        weekdaysLong = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+        monthsInSentence = listOf(
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December",
+        ),
+        dayHeadingPattern = "{weekday}, {month} {day}",
     ),
     calendar = CalendarStrings(
         previousMonth = "Previous month",
@@ -167,6 +188,10 @@ val EnglishStrings = Strings(
         weekOf = "Week of {from} to {to}",
         noEventsToday = "No events on this day",
         allDay = "All day",
+        moreEvents = "+{n} more",
+        eventCountOne = "1 event",
+        eventCount = "{n} events",
+        calendarsHeading = "Calendars",
         imported = "Imported {n} event(s).",
         allAlreadyExist = "All the events already exist.",
         noEventsInFile = "No events found in the .ics file.",
@@ -278,6 +303,13 @@ val PortugueseStrings = Strings(
         weekdaysShort = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"),
         monthTitlePattern = "{month} de {year}",
         fullDatePattern = "{day} de {month} de {year}",
+        weekdaysNarrow = listOf("S", "T", "Q", "Q", "S", "S", "D"),
+        weekdaysLong = listOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"),
+        monthsInSentence = listOf(
+            "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+            "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+        ),
+        dayHeadingPattern = "{weekday}, {day} de {month}",
     ),
     calendar = CalendarStrings(
         previousMonth = "Mês anterior",
@@ -287,6 +319,10 @@ val PortugueseStrings = Strings(
         weekOf = "Semana de {from} a {to}",
         noEventsToday = "Nenhum evento neste dia",
         allDay = "Dia inteiro",
+        moreEvents = "+{n} mais",
+        eventCountOne = "1 evento",
+        eventCount = "{n} eventos",
+        calendarsHeading = "Calendários",
         imported = "Importados {n} evento(s).",
         allAlreadyExist = "Todos os eventos já existem.",
         noEventsInFile = "Nenhum evento encontrado no .ics.",
@@ -398,6 +434,13 @@ val SpanishStrings = Strings(
         weekdaysShort = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"),
         monthTitlePattern = "{month} de {year}",
         fullDatePattern = "{day} de {month} de {year}",
+        weekdaysNarrow = listOf("L", "M", "X", "J", "V", "S", "D"),
+        weekdaysLong = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"),
+        monthsInSentence = listOf(
+            "enero", "febrero", "marzo", "abril", "mayo", "junio",
+            "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+        ),
+        dayHeadingPattern = "{weekday}, {day} de {month}",
     ),
     calendar = CalendarStrings(
         previousMonth = "Mes anterior",
@@ -407,6 +450,10 @@ val SpanishStrings = Strings(
         weekOf = "Semana del {from} al {to}",
         noEventsToday = "No hay eventos este día",
         allDay = "Todo el día",
+        moreEvents = "+{n} más",
+        eventCountOne = "1 evento",
+        eventCount = "{n} eventos",
+        calendarsHeading = "Calendarios",
         imported = "Se importaron {n} evento(s).",
         allAlreadyExist = "Todos los eventos ya existen.",
         noEventsInFile = "No se encontraron eventos en el .ics.",

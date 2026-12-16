@@ -32,6 +32,23 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.2.0",
+            features = listOf(
+                LocalizedText(
+                    "A redesigned Month view: see each day's events by category colour, tap a day to see its agenda right below the calendar, and on your computer get event names in the grid plus a mini calendar in the sidebar.",
+                    "Visão de Mês redesenhada: veja os eventos de cada dia pela cor da categoria, toque num dia para ver a agenda logo abaixo do calendário e, no computador, veja os nomes dos eventos na grade e um minicalendário na barra lateral.",
+                    "Vista de Mes rediseñada: ve los eventos de cada día por el color de su categoría, toca un día para ver su agenda justo debajo del calendario y, en el ordenador, ve los nombres de los eventos en la cuadrícula y un minicalendario en la barra lateral.",
+                ),
+            ),
+            fixes = listOf(
+                LocalizedText(
+                    "All-day events no longer also appear on the next day.",
+                    "Eventos de dia inteiro não aparecem mais também no dia seguinte.",
+                    "Los eventos de todo el día ya no aparecen también al día siguiente.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.1.1",
             fixes = listOf(
                 LocalizedText(
