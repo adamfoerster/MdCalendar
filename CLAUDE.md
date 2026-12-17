@@ -26,7 +26,7 @@ MdCalendar/
 │       │   ├── core/i18n/       Strings (EN/PT/ES groups), LocalStrings, Lang, DateFormats
 │       │   ├── core/presentation/    ObserveAsEvents, ReleaseNotesDialog, PlatformBackHandler
 │       │   ├── core/releasenotes/    ReleaseNotes (EN/PT/ES), shouldShowReleaseNotes
-│       │   ├── feature/         calendar/ importics/ onboarding/ settings/: State, Action, UiEvent, ViewModel, Root + Screen (features never import each other)
+│       │   ├── feature/         calendar/ importics/ onboarding/ search/ settings/: State, Action, UiEvent, ViewModel, Root + Screen (features never import each other)
 │       │   ├── shell/           AppViewModel, AppRoot, AppShellRoot, AppShell (phone tab bar / desktop sidebar), ShellNavigation
 │       │   └── di/Modules.kt    Koin `sharedModule` + the `SystemLanguage` port
 │       ├── androidMain/         AndroidCalendarRepository (SAF), SafHelpers, SharedPrefsAppSettings, `platformModule`
@@ -111,6 +111,7 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
 - The Compose UI lives in `shared/commonMain`; platform differences are `expect`/`actual` (`rememberFolderPicker`, `rememberIcsPicker`)
   or per-target implementations of the ports (`AndroidCalendarRepository` over SAF, `DesktopCalendarRepository` over `java.io.File`).
   iOS does not exist yet.
+- Search filters the events `CalendarViewModel` already loaded (the shell feeds `SearchViewModel`); it never reads the vault itself.
 - Current time of day comes from the `CurrentTime` port (`CalendarState.now`, refreshed by `CalendarAction.Tick` every minute from the shell); never read `Clock.System` in screens or ViewModels.
 - Windows: `./gradlew :desktopApp:windowsMsi` → `desktopApp/build/windows/MdCalendar-<version>.msi`, per-user install (no admin).
   `jpackage` needs the WiX Toolset 3 on `PATH`. The `upgradeUuid` in `desktopApp/build.gradle.kts` must never change.

@@ -31,6 +31,9 @@ sealed interface AppAction {
     data object OpenSettings : AppAction
     data object CloseSettings : AppAction
     data object Back : AppAction
+
+    /** Closes Search only, whatever else is open (a result was opened on the desktop). */
+    data object CloseSearch : AppAction
 }
 
 /** Estado do app inteiro: onboarding, idioma e a tela "Novidades". */
@@ -82,6 +85,7 @@ class AppViewModel(
                 val nav = it.nav
                 it.copy(nav = if (nav.overlay != null) nav.copy(overlay = null) else nav.copy(searchOpen = false))
             }
+            AppAction.CloseSearch -> _state.update { it.copy(nav = it.nav.copy(searchOpen = false)) }
             AppAction.DismissReleaseNotes -> {
                 settings.lastSeenVersion = version
                 _state.update { it.copy(releaseNotesVisible = false) }

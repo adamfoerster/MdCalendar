@@ -1,5 +1,8 @@
 package com.adamfoerster.mdcalendar.shell
 
+import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
+import com.adamfoerster.mdcalendar.core.presentation.FormFactor
+import com.adamfoerster.mdcalendar.feature.calendar.CalendarAction
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
 
 /** Phone tabs. [viewMode] is the calendar view a tab shows; Search is not a calendar view. */
@@ -36,3 +39,23 @@ fun selectedTab(nav: ShellNav, viewMode: ViewMode): ShellTab =
     }
 
 val ShellTab.showsNewEventButton: Boolean get() = this != ShellTab.SEARCH
+
+/** What opening a search result does: an optional shell action, then the calendar action that shows the event. */
+data class SearchRoute(val app: AppAction?, val calendar: CalendarAction)
+
+/**
+ * Phone: the event page covers Search, so Back returns to the results with their query and scroll.
+ * Desktop: the modal closes and the Day view of the event's date shows it with the panel.
+ */
+fun routeSearchResult(form: FormFactor, event: CalendarEvent): SearchRoute = when (form) {
+    FormFactor.PHONE -> SearchRoute(app = null, calendar = CalendarAction.OpenEvent(event))
+    FormFactor.DESKTOP -> SearchRoute(app = AppAction.CloseSearch, calendar = CalendarAction.OpenEvent(event, event.start.date))
+}
+
+/** "/" opens search; with AltGr (reported as Ctrl+Alt, e.g. ABNT2) too, but not with Ctrl, Alt or Meta alone. */
+fun isSearchShortcut(char: Char?, ctrl: Boolean, alt: Boolean, meta: Boolean): Boolean =
+    char == '/' && !meta && ctrl == alt
+
+/** The shortcut works only while nothing else has the keyboard: no search, settings, editor, import or delete question. */
+fun acceptsSearchShortcut(nav: ShellNav, editorOpen: Boolean, importOpen: Boolean, deleteAsked: Boolean): Boolean =
+    !nav.searchOpen && nav.overlay == null && !editorOpen && !importOpen && !deleteAsked

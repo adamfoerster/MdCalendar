@@ -18,7 +18,8 @@ import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
  * - [toolbarLeading] and [sidebarContent]: desktop only.
  * - [systemInsets]: phone only; the status bar the pages start below.
  * - [navigationInsets]: phone only; the navigation bar the tab bar grows over.
- * - [searchContent]: phone, the Search tab page; desktop, the body of the search modal.
+ * - [searchContent]: phone, the Search tab page; desktop, the body of the search modal (the shell draws the frame).
+ * - [searchShortcutEnabled]: desktop only; while true, "/" calls `onSelectTab(SEARCH)`.
  */
 @Composable
 fun AppShell(
@@ -38,6 +39,7 @@ fun AppShell(
     searchContent: @Composable () -> Unit,
     systemInsets: WindowInsets = WindowInsets.statusBars,
     navigationInsets: WindowInsets = WindowInsets.navigationBars,
+    searchShortcutEnabled: Boolean = true,
 ) {
     when (formFactor) {
         FormFactor.PHONE -> PhoneShell(
@@ -63,6 +65,7 @@ fun AppShell(
             sidebarContent = sidebarContent,
             calendarContent = calendarContent,
             searchContent = searchContent,
+            searchShortcutEnabled = searchShortcutEnabled,
         )
     }
 }

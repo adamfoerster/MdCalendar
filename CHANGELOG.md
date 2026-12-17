@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-17
+
+### Added
+- Search (m8/d7): a search field over every event in the vault (title, place, note and calendar; ignores case and accents) with Upcoming/Past groups, a calendar filter with counts, highlighted matches and a note/place excerpt. Tapping a result opens the event (phone: the event page, Back returns to the results; desktop: the Day view with the panel). Desktop: `/` opens search, and ↑/↓/Enter/Esc work in the results. Search filters the events the calendar already loaded; it never reads the vault itself.
+
+### Changed
+- The search modal no longer has a title row; `MdModal` is built on a new `MdModalFrame`. The "coming soon" search strings are removed.
+
 ## [1.6.0] - 2026-12-17
 
 ### Added

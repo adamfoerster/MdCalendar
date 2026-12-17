@@ -112,4 +112,26 @@ class AppViewModelTest {
         vm.onAction(AppAction.SetLanguage(Lang.ES))
         assertEquals(before, vm.state.value.nav)
     }
+
+    @Test
+    fun closing_search_keeps_the_settings_overlay() {
+        val vm = vm(FakeSettings())
+        vm.onAction(AppAction.SelectTab(ShellTab.SEARCH))
+        vm.onAction(AppAction.OpenSettings)
+        vm.onAction(AppAction.CloseSearch)
+        assertFalse(vm.state.value.nav.searchOpen)
+        assertEquals(ShellOverlay.Settings, vm.state.value.nav.overlay)
+    }
+
+    @Test
+    fun closing_search_without_an_overlay_leaves_the_calendar() {
+        val vm = vm(FakeSettings())
+        vm.onAction(AppAction.SelectTab(ShellTab.SEARCH))
+        assertTrue(vm.state.value.nav.searchOpen)
+        vm.onAction(AppAction.CloseSearch)
+        assertFalse(vm.state.value.nav.searchOpen)
+        assertFalse(vm.state.value.nav.canGoBack)
+        vm.onAction(AppAction.CloseSearch)
+        assertFalse(vm.state.value.nav.searchOpen, "closing twice is harmless")
+    }
 }

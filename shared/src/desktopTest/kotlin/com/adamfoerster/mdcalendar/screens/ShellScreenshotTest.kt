@@ -13,9 +13,11 @@ import com.adamfoerster.mdcalendar.feature.calendar.CalendarToolbarNav
 import com.adamfoerster.mdcalendar.feature.calendar.DesktopEditorModal
 import com.adamfoerster.mdcalendar.feature.calendar.PhoneEditorScreen
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
+import com.adamfoerster.mdcalendar.feature.search.DesktopSearchPanel
+import com.adamfoerster.mdcalendar.feature.search.PhoneSearchScreen
+import com.adamfoerster.mdcalendar.feature.search.SearchState
 import com.adamfoerster.mdcalendar.shell.AppShell
 import com.adamfoerster.mdcalendar.core.presentation.FormFactor
-import com.adamfoerster.mdcalendar.shell.SearchPlaceholder
 import com.adamfoerster.mdcalendar.shell.ShellNav
 import org.jetbrains.skia.Bitmap
 import kotlin.math.abs
@@ -43,7 +45,13 @@ class ShellScreenshotTest {
                     CalendarBody(state, onAction = {})
                 }
             },
-            searchContent = { SearchPlaceholder(form) },
+            searchContent = {
+                if (form == FormFactor.PHONE) {
+                    PhoneSearchScreen(SearchState(), onAction = {}, insets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp))
+                } else {
+                    DesktopSearchPanel(SearchState(), onAction = {})
+                }
+            },
         )
     }
 

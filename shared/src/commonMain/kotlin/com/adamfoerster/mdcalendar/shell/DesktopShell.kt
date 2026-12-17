@@ -1,8 +1,10 @@
 package com.adamfoerster.mdcalendar.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -13,25 +15,42 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.text.style.TextOverflow
 import com.adamfoerster.mdcalendar.core.designsystem.MdIcons
+import com.adamfoerster.mdcalendar.core.designsystem.MdSearchDimens
 import com.adamfoerster.mdcalendar.core.designsystem.MdShellDimens
 import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdButton
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdButtonVariant
-import com.adamfoerster.mdcalendar.core.designsystem.components.MdModal
+import com.adamfoerster.mdcalendar.core.designsystem.components.MdModalFrame
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdSearchTrigger
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdSegmented
 import com.adamfoerster.mdcalendar.core.designsystem.components.bottomBorder
@@ -40,7 +59,10 @@ import com.adamfoerster.mdcalendar.core.designsystem.components.topBorder
 import com.adamfoerster.mdcalendar.core.i18n.strings
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
 
-/** Desktop: 264dp sidebar (wordmark, New event, slot, vault footer), 72dp toolbar, and the search modal over a scrim. */
+/**
+ * Desktop: 264dp sidebar (wordmark, New event, slot, vault footer), 72dp toolbar, and the search modal over a scrim.
+ * "/" opens search while [searchShortcutEnabled].
+ */
 @Composable
 internal fun DesktopShell(
     searchOpen: Boolean,
@@ -56,10 +78,26 @@ internal fun DesktopShell(
     sidebarContent: @Composable ColumnScope.() -> Unit,
     calendarContent: @Composable () -> Unit,
     searchContent: @Composable () -> Unit,
+    searchShortcutEnabled: Boolean,
 ) {
     val t = strings.shell
     val c = MdTheme.colors
-    Box(modifier = Modifier.fillMaxSize().background(c.bg)) {
+    // The shell holds the keyboard focus while nothing else does, so "/" reaches it; it asks again whenever the others let go.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(searchShortcutEnabled) { if (searchShortcutEnabled) runCatching { focus.requestFocus() } }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.bg)
+            .onKeyEvent { event ->
+                val slash = event.type == KeyEventType.KeyDown && searchShortcutEnabled &&
+                    isSearchShortcut(event.slashChar(), event.isCtrlPressed, event.isAltPressed, event.isMetaPressed)
+                if (slash) onSelectTab(ShellTab.SEARCH)
+                slash
+            }
+            .focusRequester(focus)
+            .focusable(),
+    ) {
         Row(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Sidebar(folderLabel, onNewEvent, onOpenSettings, sidebarContent)
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -101,16 +139,28 @@ internal fun DesktopShell(
             }
         }
         if (searchOpen) {
-            MdModal(
-                title = t.searchTitle,
-                closeLabel = strings.common.close,
-                onDismiss = onCloseSearch,
-                modifier = Modifier.width(MdShellDimens.searchModalWidth),
-                top = MdShellDimens.searchModalTop,
-            ) {
-                Box(modifier = Modifier.fillMaxWidth().height(MdShellDimens.searchModalBodyHeight)) { searchContent() }
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                MdModalFrame(
+                    onDismiss = onCloseSearch,
+                    modifier = Modifier
+                        .padding(horizontal = MdSearchDimens.modalSideMargin)
+                        .widthIn(max = MdShellDimens.searchModalWidth)
+                        .fillMaxWidth()
+                        .heightIn(max = maxHeight - MdShellDimens.searchModalTop - MdSearchDimens.modalBottomMargin),
+                    top = MdShellDimens.searchModalTop,
+                ) { searchContent() }
             }
         }
+    }
+}
+
+/** The character of a key press: its code point, or "/" for the slash keys when the platform gives none. */
+private fun KeyEvent.slashChar(): Char? {
+    val code = utf16CodePoint
+    return when {
+        code in 1..Char.MAX_VALUE.code -> code.toChar()
+        key == Key.Slash || key == Key.NumPadDivide -> '/'
+        else -> null
     }
 }
 
