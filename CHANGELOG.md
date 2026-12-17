@@ -5,6 +5,17 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-17
+
+### Added
+- Import .ics screen from the design handoff (m7/d6). After you pick a file, a preview shows its name, size and number of events, the first events and the notes that will be created. You choose the target calendar (as in the file, none, or one of the four) and what to do with events that already exist: skip, update or create a copy. Duplicates are recognised by the `.ics` UID (stored as `uid` in the note's frontmatter) or by title and start.
+
+### Changed
+- Importing no longer starts as soon as a file is picked. New imported notes carry a `uid` frontmatter key (additive; older versions keep it). Onboarding's import is unchanged apart from UID matching. `IcsParser` runs once per import (backlog G8).
+
+### Fixed
+- A failure while importing no longer crashes the app, and a partial failure says how many events could not be saved. Files starting with a byte-order mark import correctly. Cancelling during an import no longer counts as a failed event.
+
 ## [1.5.0] - 2026-12-16
 
 ### Added

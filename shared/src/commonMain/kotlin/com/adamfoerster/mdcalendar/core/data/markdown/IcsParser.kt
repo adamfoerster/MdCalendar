@@ -37,7 +37,7 @@ object IcsParser {
     fun parse(text: String): ParseResult {
         val errors = mutableListOf<String>()
         val events = mutableListOf<RawEvent>()
-        val unfolded = unfold(text)
+        val unfolded = unfold(text.removePrefix("\uFEFF"))
         val lines = unfolded.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
 
         var inEvent = false
@@ -116,7 +116,7 @@ object IcsParser {
             currentParams = parseParams(left.substringBefore(';'))
 
             when (key) {
-                "UID" -> uid = value
+                "UID" -> uid = value.takeIf { it.isNotEmpty() }
                 "SUMMARY" -> {
                     summaryPart = StringBuilder(unescape(value))
                     title = summaryPart.toString().trim()
@@ -181,8 +181,15 @@ object IcsParser {
         return map
     }
 
-    /** Retorna (localDateTime, allDay). */
-    private fun parseDateTime(value: String, params: Map<String, String>): Pair<LocalDateTime, Boolean>? {
+    /** Retorna (localDateTime, allDay), ou null quando o valor não é uma data ou hora real (mês 13, hora 25...). */
+    private fun parseDateTime(value: String, params: Map<String, String>): Pair<LocalDateTime, Boolean>? =
+        try {
+            readDateTime(value)
+        } catch (_: Exception) {
+            null
+        }
+
+    private fun readDateTime(value: String): Pair<LocalDateTime, Boolean>? {
         val v = value.trim()
         val dateOnly = Regex("""^(\d{4})(\d{2})(\d{2})$""").find(v)
         if (dateOnly != null) {
@@ -197,7 +204,7 @@ object IcsParser {
             LocalTime(dateTime.groupValues[4].toInt(), dateTime.groupValues[5].toInt()),
         )
         if (isUtc) {
-            val instant = local.toInstant(kotlinx.datetime.TimeZone.UTC)
+            val instant = local.toInstant(TimeZone.UTC)
             return Pair(instant.toLocalDateTime(TimeZone.currentSystemDefault()), false)
         }
         return Pair(local, false)

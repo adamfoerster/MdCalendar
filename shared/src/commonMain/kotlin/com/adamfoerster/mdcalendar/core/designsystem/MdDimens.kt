@@ -215,3 +215,27 @@ object MdEditorDimens {
     val todayRule: Dp = 2.dp
     val todayRuleWidth: Dp = 16.dp
 }
+
+/** Fixed measurements of the import .ics screen (m7 phone / d6 desktop modal) and of the radio rows it uses. */
+object MdImportDimens {
+    val modalMaxWidth: Dp = 880.dp
+    /** The space kept on each side of the modal when the window is narrow. */
+    val modalMargin: Dp = 24.dp
+    val modalTop: Dp = 64.dp
+    val leftColumn: Dp = 300.dp
+    val columnGap: Dp = 32.dp
+    val leftColumnGap: Dp = 20.dp
+    val dateColumn: Dp = 96.dp
+    val dateBlock: Dp = 44.dp
+    const val PREVIEW_ROWS_PHONE = 4
+    const val PREVIEW_ROWS_DESKTOP = 5
+    val phoneBodyPadTop: Dp = 20.dp
+    val phoneGap: Dp = 16.dp
+    val previewDaySize: TextUnit = 20.sp
+    val previewDayLine: TextUnit = 22.sp
+    val radioDot: Dp = 18.dp
+    val radioDotInner: Dp = 10.dp
+    /** Radio rows keep a 44dp touch target on the phone and 36dp with a mouse. */
+    val radioRowPhone: Dp = 44.dp
+    val radioRowDesktop: Dp = 36.dp
+}

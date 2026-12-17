@@ -31,6 +31,10 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
     var saveFailure: Throwable? = null
     /** When set, listEvents throws it. */
     var listFailure: Throwable? = null
+    /** When set, saveEvent throws for the events it matches (after recording the call). */
+    var saveFailWhen: ((CalendarEvent) -> Boolean)? = null
+    /** How many times listEvents was called. */
+    var listCalls = 0
 
     override suspend fun activeFolderLabel(): String? = folder.second
     override suspend fun setFolder(treeUri: String?, label: String?) {
@@ -38,6 +42,7 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
         folder = treeUri to label
     }
     override suspend fun listEvents(): List<CalendarEvent> {
+        listCalls++
         listFailure?.let { throw it }
         return stored.sortedBy { it.start }
     }
@@ -45,6 +50,7 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
         saveCalls += event
         saveGate?.await()
         saveFailure?.let { throw it }
+        if (saveFailWhen?.invoke(event) == true) error("rejected")
         if (failSave) error("disk full")
         val saved = event.copy(id = saveIdOverride ?: event.id.ifBlank { "ev-${stored.size + 1}" })
         stored.removeAll { it.id == saved.id }

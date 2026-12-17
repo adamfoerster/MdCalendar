@@ -27,8 +27,8 @@ import com.adamfoerster.mdcalendar.feature.calendar.CalendarScreen
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarState
 import com.adamfoerster.mdcalendar.feature.calendar.PhoneEventScreen
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
-import com.adamfoerster.mdcalendar.feature.calendar.eventFooterBottomPadding
-import com.adamfoerster.mdcalendar.feature.calendar.eventSnackbarBottom
+import com.adamfoerster.mdcalendar.core.presentation.eventFooterBottomPadding
+import com.adamfoerster.mdcalendar.core.presentation.eventSnackbarBottom
 import com.adamfoerster.mdcalendar.shell.AppShell
 import com.adamfoerster.mdcalendar.shell.ShellNav
 import kotlinx.datetime.LocalDate

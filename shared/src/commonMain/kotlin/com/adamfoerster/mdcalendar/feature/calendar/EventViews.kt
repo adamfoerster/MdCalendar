@@ -30,12 +30,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.max
 import com.adamfoerster.mdcalendar.core.designsystem.MdDayDimens
 import com.adamfoerster.mdcalendar.core.designsystem.MdIcons
 import com.adamfoerster.mdcalendar.core.designsystem.MdShellDimens
-import com.adamfoerster.mdcalendar.core.designsystem.MdSpacing
 import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdButton
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdButtonSize
@@ -50,6 +47,7 @@ import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.i18n.fill
 import com.adamfoerster.mdcalendar.core.i18n.strings
 import com.adamfoerster.mdcalendar.core.presentation.categoryColors
+import com.adamfoerster.mdcalendar.core.presentation.eventFooterBottomPadding
 
 /** m5: the full-screen Event page of the phone, drawn over the whole shell (no tab bar, no FAB). */
 @Composable
@@ -110,13 +108,6 @@ fun PhoneEventScreen(
         )
     }
 }
-
-/** The footer's bottom padding: 16dp, or the navigation-bar inset when that is larger (as the tab bar does). */
-fun eventFooterBottomPadding(inset: Dp): Dp = max(MdSpacing().s4, inset)
-
-/** How far above the bottom the Event page's snackbar sits: it rises with the footer. */
-fun eventSnackbarBottom(inset: Dp): Dp =
-    MdDayDimens.eventSnackbarBottom + (eventFooterBottomPadding(inset) - MdSpacing().s4)
 
 /** d4: the side panel of the desktop Day, with the open event, a Close button, and Delete / Edit. */
 @Composable

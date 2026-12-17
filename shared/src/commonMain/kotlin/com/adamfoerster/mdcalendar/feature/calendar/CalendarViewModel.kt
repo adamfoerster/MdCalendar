@@ -2,7 +2,6 @@ package com.adamfoerster.mdcalendar.feature.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.adamfoerster.mdcalendar.core.data.markdown.IcsParser
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.CalendarRepository
 import com.adamfoerster.mdcalendar.core.domain.CurrentTime
@@ -93,7 +92,6 @@ class CalendarViewModel(
             CalendarAction.KeepEditing -> updateEditor { it.copy(confirmDiscard = false) }
             CalendarAction.DiscardChanges -> _state.update { it.copy(editor = null) }
             is CalendarAction.DeleteEvent -> delete(action.event)
-            is CalendarAction.ImportIcs -> import(action.text)
             is CalendarAction.SetFolder -> changeFolder(action.treeUri, action.label, CalendarUiEvent.FolderChanged)
             CalendarAction.UseDefaultFolder -> changeFolder(null, null, CalendarUiEvent.UsingDefaultFolder)
         }
@@ -216,22 +214,6 @@ class CalendarViewModel(
                 _state.update { it.copy(pendingDelete = null) }
                 _events.send(CalendarUiEvent.DeleteFailed)
             }
-        }
-    }
-
-    private fun import(text: String?) {
-        viewModelScope.launch {
-            if (text == null) {
-                _events.send(CalendarUiEvent.ReadFailed)
-                return@launch
-            }
-            if (IcsParser.parse(text).events.isEmpty()) {
-                _events.send(CalendarUiEvent.NoEventsInFile)
-                return@launch
-            }
-            val imported = repository.importIcs(text)
-            refresh()
-            _events.send(if (imported > 0) CalendarUiEvent.Imported(imported) else CalendarUiEvent.AllAlreadyExist)
         }
     }
 

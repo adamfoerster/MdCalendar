@@ -43,7 +43,7 @@ class StringsTest {
         val pairs = listOf<(Strings) -> String>(
             { it.common.monthTitlePattern }, { it.common.fullDatePattern }, { it.common.shortDatePattern }, { it.common.weekRangeSameMonth },
             { it.common.rangePattern }, { it.common.withYearPattern }, { it.common.weekdayDayPattern }, { it.calendar.weekNumber },
-            { it.calendar.imported }, { it.onboarding.folderChosen }, { it.settings.folderBody }, { it.settings.version },
+            { it.onboarding.folderChosen }, { it.settings.folderBody }, { it.settings.version },
         )
         all.forEach { (lang, s) -> pairs.forEach { get -> assertEquals(keys(get(en)), keys(get(s)), "$lang ${get(en)}") } }
     }

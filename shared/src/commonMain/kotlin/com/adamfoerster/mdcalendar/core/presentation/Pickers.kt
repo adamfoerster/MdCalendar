@@ -9,6 +9,9 @@ class PickedFolder(val uri: String, val label: String)
 @Composable
 expect fun rememberFolderPicker(onPicked: (PickedFolder) -> Unit): () -> Unit
 
-/** Returns a function that opens the platform's file picker for an `.ics` file and reports its text (null if it could not be read). */
+/** An `.ics` file the user chose: its [name], its [sizeBytes] when the platform knows it, and its [text] (null if it could not be read). */
+data class PickedIcs(val name: String, val sizeBytes: Long?, val text: String?)
+
+/** Returns a function that opens the platform's file picker for an `.ics` file and reports it (never called on cancel). */
 @Composable
-expect fun rememberIcsPicker(onPicked: (String?) -> Unit): () -> Unit
+expect fun rememberIcsPicker(onPicked: (PickedIcs) -> Unit): () -> Unit

@@ -28,6 +28,7 @@ import com.adamfoerster.mdcalendar.core.i18n.strings
 import com.adamfoerster.mdcalendar.core.presentation.ObserveAsEvents
 import com.adamfoerster.mdcalendar.core.presentation.PlatformBackHandler
 import com.adamfoerster.mdcalendar.core.presentation.rememberFolderPicker
+import com.adamfoerster.mdcalendar.core.presentation.eventSnackbarBottom
 import com.adamfoerster.mdcalendar.core.presentation.rememberIcsPicker
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarAction
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarBody
@@ -40,8 +41,13 @@ import com.adamfoerster.mdcalendar.feature.calendar.DesktopEditorModal
 import com.adamfoerster.mdcalendar.feature.calendar.PhoneEditorScreen
 import com.adamfoerster.mdcalendar.feature.calendar.PhoneEventScreen
 import com.adamfoerster.mdcalendar.feature.calendar.editorSnackbarBottom
-import com.adamfoerster.mdcalendar.feature.calendar.eventSnackbarBottom
 import com.adamfoerster.mdcalendar.feature.calendar.calendarMessage
+import com.adamfoerster.mdcalendar.feature.importics.DesktopImportModal
+import com.adamfoerster.mdcalendar.feature.importics.ImportAction
+import com.adamfoerster.mdcalendar.feature.importics.ImportUiEvent
+import com.adamfoerster.mdcalendar.feature.importics.ImportViewModel
+import com.adamfoerster.mdcalendar.feature.importics.PhoneImportScreen
+import com.adamfoerster.mdcalendar.feature.importics.importUiMessage
 import com.adamfoerster.mdcalendar.feature.settings.SettingsDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -58,14 +64,23 @@ fun AppShellRoot(
     app: AppState,
     onAppAction: (AppAction) -> Unit,
     viewModel: CalendarViewModel = koinViewModel(),
+    importViewModel: ImportViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val importState by importViewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val t = strings.calendar
+    val allStrings = strings
     val scope = rememberCoroutineScope()
 
     ObserveAsEvents(viewModel.events) { event ->
         val message = calendarMessage(event, t)
+        scope.launch { snackbarHostState.showSnackbar(message) }
+    }
+    ObserveAsEvents(importViewModel.events) { event ->
+        val message = importUiMessage(event, allStrings)
+        // The notes are on disk: the calendar reads them again before the message is gone.
+        if (event is ImportUiEvent.Done) viewModel.onAction(CalendarAction.Refresh)
         scope.launch { snackbarHostState.showSnackbar(message) }
     }
 
@@ -83,7 +98,7 @@ fun AppShellRoot(
         }
     }
 
-    val pickIcs = rememberIcsPicker { text -> viewModel.onAction(CalendarAction.ImportIcs(text)) }
+    val pickIcs = rememberIcsPicker { importViewModel.onAction(ImportAction.FilePicked(it)) }
     val pickFolder = rememberFolderPicker { folder ->
         viewModel.onAction(CalendarAction.SetFolder(folder.uri, folder.label))
     }
@@ -161,8 +176,30 @@ fun AppShellRoot(
                 )
             }
         }
-        // Declared last, so it wins: Back closes the date picker, then the discard question, then the editor.
+        // Declared after the handler above, so it wins: Back closes the date picker, then the discard question, then the editor.
         PlatformBackHandler(enabled = form == FormFactor.PHONE && editorOpen) { viewModel.onAction(CalendarAction.EditorBack) }
+
+        // m7 / d6: the import preview goes over everything, with its own snackbar above the footer.
+        val importOpen = importState.session != null
+        if (importOpen) {
+            if (form == FormFactor.PHONE) {
+                PhoneImportScreen(importState, state.folderLabel, importViewModel::onAction, pickIcs)
+                SnackbarHost(
+                    snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = eventSnackbarBottom(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())),
+                )
+            } else {
+                DesktopImportModal(importState, state.folderLabel, importViewModel::onAction, pickIcs)
+                SnackbarHost(
+                    snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = MdTheme.spacing.s5),
+                )
+            }
+        }
+        // Declared last, so it wins: Back closes the import page; while it is importing Back is taken and does nothing.
+        PlatformBackHandler(enabled = form == FormFactor.PHONE && importOpen) { importViewModel.onAction(ImportAction.Close) }
     }
 
     CalendarDialogs(state, viewModel::onAction)

@@ -30,6 +30,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import com.adamfoerster.mdcalendar.core.designsystem.MdDayDimens
 import com.adamfoerster.mdcalendar.core.designsystem.MdElevation
@@ -39,7 +40,7 @@ import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
 /**
  * `.scrim` + `.modal`, drawn in the composition tree (not a `Dialog` window, so it also renders offscreen).
  * Clicking the scrim or pressing Esc calls [onDismiss]. The panel sits [top] from the top, centred.
- * [eyebrow] is a line of small mono text above the title (it may wrap); with [scrollBody] the body scrolls when the window
+ * [eyebrow] is a line of small text above the title (mono unless [eyebrowStyle] is given; it may wrap); with [scrollBody] the body scrolls when the window
  * is too short, while the header and the footer stay in view.
  */
 @Composable
@@ -50,6 +51,7 @@ fun MdModal(
     modifier: Modifier = Modifier,
     top: Dp = MdTheme.spacing.s0_5,
     eyebrow: String? = null,
+    eyebrowStyle: TextStyle? = null,
     scrollBody: Boolean = false,
     bodyGap: Dp = MdTheme.spacing.s4,
     footer: (@Composable () -> Unit)? = null,
@@ -102,7 +104,11 @@ fun MdModal(
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MdTheme.spacing.s1)) {
                     if (eyebrow != null) {
-                        Text(eyebrow, style = MdTheme.type.mono.copy(fontSize = MdDayDimens.fileNameSize, lineHeight = MdDayDimens.fileNameLine), color = c.accentText)
+                        Text(
+                            eyebrow,
+                            style = eyebrowStyle ?: MdTheme.type.mono.copy(fontSize = MdDayDimens.fileNameSize, lineHeight = MdDayDimens.fileNameLine),
+                            color = c.accentText,
+                        )
                     }
                     Text(title, style = MdTheme.type.h3, color = c.text)
                 }

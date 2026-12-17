@@ -339,4 +339,27 @@ class MarkdownCodecTest {
         assertNotNull(decode("---\nstart: 2026-12-15T09:00\n---\n# T\n"))
         assertEquals("ev-1", decode("---\nstart: 2026-12-15T09:00\n---\n# T\n")?.id)
     }
+
+    // ---- the `uid` key written by the .ics import (1.6.0) ---------------------------------------------------------
+
+    @Test
+    fun `a uid line in the extra frontmatter is written as uid colon quoted and survives a round trip with unknown keys and prose`() {
+        val md = "---\nstart: 2027-01-01\nallDay: true\nalarm: -30m\nuid: \"a@x\"\n---\n# Ano Novo\n\nTexto livre.\n"
+        val e = decode(md)!!
+        assertEquals(listOf("alarm: -30m", "uid: \"a@x\""), e.extraFrontmatter)
+        assertEquals(md, MarkdownCodec.encode(e))
+        val again = decode(MarkdownCodec.encode(e.copy(title = "Ano Novo 2")))!!
+        assertEquals(listOf("alarm: -30m", "uid: \"a@x\""), again.extraFrontmatter)
+        assertEquals("Texto livre.", again.description)
+    }
+
+    @Test
+    fun `a new event with a uid line writes it quoted after the known keys`() {
+        val e = CalendarEvent(
+            "ev-1", "Carnaval", at(2027, 2, 8, 0, 0), at(2027, 2, 9, 0, 0), allDay = true,
+            extraFrontmatter = listOf("uid: \"b@x\""),
+        )
+        assertEquals("---\nstart: 2027-02-08\nallDay: true\nuid: \"b@x\"\n---\n# Carnaval\n", MarkdownCodec.encode(e))
+        assertEquals(e.extraFrontmatter, roundTrip(e)!!.extraFrontmatter)
+    }
 }

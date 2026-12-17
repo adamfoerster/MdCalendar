@@ -1,5 +1,7 @@
 package com.adamfoerster.mdcalendar.core.data
 
+import kotlinx.coroutines.CancellationException
+import kotlin.test.assertFailsWith
 import com.adamfoerster.mdcalendar.core.data.markdown.IcsImporter
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import kotlinx.coroutines.test.runTest
@@ -76,5 +78,32 @@ class IcsImporterTest {
         val e = importOne("CATEGORIES:Holiday,Trip")
         assertEquals(null, e.category)
         assertTrue(com.adamfoerster.mdcalendar.core.data.markdown.MarkdownCodec.encode(e).lines().contains("category: [\"Holiday\", \"Trip\"]"))
+    }
+
+    @Test
+    fun `an event whose uid is stored in a note is skipped even with another title`() = runTest {
+        val existing = CalendarEvent(
+            "ev-1", "Outro título", LocalDateTime(2026, 12, 1, 10, 0), LocalDateTime(2026, 12, 1, 10, 0),
+            extraFrontmatter = listOf("uid: \"a@x\""),
+        )
+        val text = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a@x\r\nDTSTART:20261201T100000\r\nDTEND:20261201T100000\r\nSUMMARY:A\r\nEND:VEVENT\r\nEND:VCALENDAR"
+        val saved = mutableListOf<CalendarEvent>()
+        assertEquals(0, IcsImporter.import(text, listOf(existing)) { saved += it })
+        assertEquals(emptyList(), saved)
+    }
+
+    @Test
+    fun `an imported event carries its uid in the frontmatter`() = runTest {
+        val text = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a@x\r\nDTSTART:20261201T100000\r\nDTEND:20261201T110000\r\nSUMMARY:A\r\nEND:VEVENT\r\nEND:VCALENDAR"
+        val saved = mutableListOf<CalendarEvent>()
+        IcsImporter.import(text, emptyList()) { saved += it }
+        assertEquals(listOf("uid: \"a@x\""), saved.single().extraFrontmatter)
+    }
+
+    @Test
+    fun `a cancellation while saving is rethrown, not counted as a failed event`() = runTest {
+        assertFailsWith<CancellationException> {
+            IcsImporter.import(ics("A" to "20261201T100000"), emptyList()) { throw CancellationException("scope gone") }
+        }
     }
 }

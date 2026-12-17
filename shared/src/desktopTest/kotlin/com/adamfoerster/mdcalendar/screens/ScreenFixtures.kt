@@ -1,5 +1,11 @@
 package com.adamfoerster.mdcalendar.screens
 
+import com.adamfoerster.mdcalendar.core.data.markdown.DuplicatePolicy
+import com.adamfoerster.mdcalendar.core.data.markdown.IcsParser
+import com.adamfoerster.mdcalendar.core.data.markdown.ImportTarget
+import com.adamfoerster.mdcalendar.core.data.markdown.planIcsImport
+import com.adamfoerster.mdcalendar.feature.importics.ImportSession
+import com.adamfoerster.mdcalendar.feature.importics.ImportState
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.EventCategory
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
@@ -123,4 +129,42 @@ object ScreenFixtures {
         return dayState(day = original.start.date, events = emptyList())
             .copy(editor = EditorState(original, EventForm.from(original), errors, picker), firstDayOfWeek = firstDayOfWeek)
     }
+
+    // ---- the import screen (m7 / d6) ----
+
+    const val IMPORT_LONG_FILE = "feriados-nacionais-e-pontos-facultativos-do-governo-federal-2027.ics"
+    const val IMPORT_LONG_TITLE = "Confraternização Universal e Dia Mundial da Paz — feriado nacional"
+
+    private fun rawHoliday(i: Int, title: String) = IcsParser.RawEvent(
+        uid = "u$i@x", title = title, start = LocalDateTime(LocalDate(2027, 1, 1).plusDays(i), LocalTime(0, 0)),
+        end = LocalDateTime(LocalDate(2027, 1, 1).plusDays(i + 1), LocalTime(0, 0)), allDay = true,
+        location = null, description = null, categories = listOf("Feriado"),
+    )
+
+    private fun noteOf(r: IcsParser.RawEvent, i: Int) =
+        CalendarEvent("note-$i", r.title, r.start, r.end, allDay = true, extraFrontmatter = listOf("uid: \"${r.uid}\""))
+
+    /**
+     * An open import session. [variant]: "normal" (38 events, none known), "long" (AC33: [IMPORT_LONG_FILE], 1.5 MB, 1234 events of
+     * which 1200 exist, the first titles are [IMPORT_LONG_TITLE]), "empty" (0 events), "allDuplicates" (38 events, all stored, SKIP).
+     */
+    fun importState(variant: String, importing: Boolean = false, policy: DuplicatePolicy = DuplicatePolicy.SKIP): ImportState {
+        val (name, size, raw, existing) = when (variant) {
+            "normal" -> Quad("feriados-nacionais-2027.ics", 14_336L, List(38) { rawHoliday(it, "Feriado $it") }, emptyList())
+            "long" -> {
+                val r = List(1234) { rawHoliday(it, if (it < 5) "$IMPORT_LONG_TITLE $it" else "Feriado $it") }
+                Quad(IMPORT_LONG_FILE, 1_572_864L, r, r.take(1200).mapIndexed { i, x -> noteOf(x, i) })
+            }
+            "empty" -> Quad("empty.ics", 60L, emptyList(), emptyList())
+            "allDuplicates" -> {
+                val r = List(38) { rawHoliday(it, "Feriado $it") }
+                Quad("dup.ics", 14_336L, r, r.mapIndexed { i, x -> noteOf(x, i) })
+            }
+            else -> error("unknown import fixture $variant")
+        }
+        val plan = planIcsImport(raw, existing, policy, ImportTarget.FromFile)
+        return ImportState(ImportSession(name, size, raw, existing, ImportTarget.FromFile, policy, plan, importing))
+    }
+
+    private data class Quad(val a: String, val b: Long, val c: List<IcsParser.RawEvent>, val d: List<CalendarEvent>)
 }
