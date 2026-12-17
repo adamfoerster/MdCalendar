@@ -8,6 +8,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Desktop repository over plain files: the folder the user chose (its absolute path is the "uri"),
@@ -47,20 +50,46 @@ class DesktopCalendarRepository(
         }.sortedBy { it.start }
     }
 
+    /**
+     * Writes the new note first and only then removes the old file(s) of the same id (the title or the date may have
+     * changed, and the file name carries both). A failed write therefore never costs the note that was already there.
+     */
     override suspend fun saveEvent(event: CalendarEvent): CalendarEvent = withContext(io) {
         val ev = event.copy(id = event.id.ifBlank { CalendarEvent.newId() })
         if (!ev.isValid()) return@withContext ev
-        deleteById(ev.id) // the title or the date may have changed, and the file name carries both
         val dir = folder()
-        val fileName = uniqueFileName(dir, MarkdownCodec.fileNameFor(ev))
-        File(dir, fileName).writeText(MarkdownCodec.encode(ev), Charsets.UTF_8)
+        val old = filesWithId(ev.id)
+        val desired = MarkdownCodec.fileNameFor(ev)
+        // A note that keeps its name is replaced in place; any other name must be free.
+        val fileName = if (old.any { it.name == desired }) desired else uniqueFileName(dir, desired)
+        writeReplacing(File(dir, fileName), MarkdownCodec.encode(ev))
+        for (file in old) {
+            if (file.name != fileName) runCatching { file.delete() }
+        }
         ev.copy(id = MarkdownCodec.idFromFile(fileName))
     }
 
-    private fun deleteById(id: String) {
-        for (file in mdFiles()) {
-            if (MarkdownCodec.idFromFile(file.name) == id) runCatching { file.delete() }
+    /** The text goes to a temporary file first and is then moved over [target], so [target] is never half written. */
+    private fun writeReplacing(target: File, text: String) {
+        val temp = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX, target.parentFile)
+        try {
+            temp.writeText(text, Charsets.UTF_8)
+            try {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            runCatching { temp.delete() } // nothing left after a successful move
         }
+    }
+
+    private fun filesWithId(id: String): List<File> = mdFiles().filter { MarkdownCodec.idFromFile(it.name) == id }
+
+    private companion object {
+        // Not ending in ".md", so a leftover is never read as a note.
+        const val TEMP_PREFIX = ".mdcalendar-"
+        const val TEMP_SUFFIX = ".tmp"
     }
 
     /** [desired] if free; otherwise `name~1.md`, `name~2.md`… (always ending in `.md`). */
@@ -72,7 +101,9 @@ class DesktopCalendarRepository(
         return "$base~$i.md"
     }
 
-    override suspend fun deleteEvent(event: CalendarEvent): Unit = withContext(io) { deleteById(event.id) }
+    override suspend fun deleteEvent(event: CalendarEvent): Unit = withContext(io) {
+        for (file in filesWithId(event.id)) runCatching { file.delete() }
+    }
 
     override suspend fun importIcs(text: String): Int = withContext(io) {
         IcsImporter.import(text, listEvents()) { saveEvent(it) }
@@ -83,7 +114,7 @@ class DesktopCalendarRepository(
             val root = File(treeUri)
             if (!root.isDirectory) return@runCatching null
             root.walkTopDown()
-                .onEnter { it == root || (!it.name.startsWith(".") && !java.nio.file.Files.isSymbolicLink(it.toPath())) }
+                .onEnter { it == root || (!it.name.startsWith(".") && !Files.isSymbolicLink(it.toPath())) }
                 .count { it.isFile && it.name.endsWith(".md") }
         }.getOrNull()
     }

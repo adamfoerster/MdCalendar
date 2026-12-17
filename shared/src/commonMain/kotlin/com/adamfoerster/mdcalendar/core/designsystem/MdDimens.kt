@@ -187,3 +187,31 @@ object MdDayDimens {
     val panelPadH: Dp = 24.dp
     val panelFootPadBottom: Dp = 24.dp
 }
+
+/** Fixed measurements of the event editor (m6 phone / d5 desktop modal) and its date picker. */
+object MdEditorDimens {
+    val inputMinHeight: Dp = 44.dp
+    val descriptionMinHeight: Dp = 56.dp
+    val toggleWidth: Dp = 44.dp
+    val toggleHeight: Dp = 24.dp
+    val toggleThumb: Dp = 16.dp
+    val toggleThumbInset: Dp = 3.dp
+    /** How far the thumb slides when the switch turns on. */
+    val toggleTravel: Dp = 20.dp
+    val toggleRowMinHeight: Dp = 44.dp
+    val phoneBodyPadTop: Dp = 14.dp
+    val phoneFieldGap: Dp = 14.dp
+    val phoneGridGap: Dp = 12.dp
+    val desktopFieldGap: Dp = 12.dp
+    val desktopGridGap: Dp = 16.dp
+    val modalWidth: Dp = 560.dp
+    val modalTop: Dp = 20.dp
+    /** The bar at the start of an invalid input. */
+    val invalidBar: Dp = 2.dp
+    val pickerCellPhone: Dp = 44.dp
+    val pickerCellDesktop: Dp = 36.dp
+    val pickerDesktopWidth: Dp = 320.dp
+    val pickerPhoneMaxWidth: Dp = 360.dp
+    val todayRule: Dp = 2.dp
+    val todayRuleWidth: Dp = 16.dp
+}

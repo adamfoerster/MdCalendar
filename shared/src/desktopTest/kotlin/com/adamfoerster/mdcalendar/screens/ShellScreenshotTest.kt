@@ -1,12 +1,17 @@
 package com.adamfoerster.mdcalendar.screens
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
+import com.adamfoerster.mdcalendar.core.domain.EventCategory
 import com.adamfoerster.mdcalendar.core.i18n.Lang
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarBody
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarScreen
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarToolbarNav
+import com.adamfoerster.mdcalendar.feature.calendar.DesktopEditorModal
+import com.adamfoerster.mdcalendar.feature.calendar.PhoneEditorScreen
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
 import com.adamfoerster.mdcalendar.shell.AppShell
 import com.adamfoerster.mdcalendar.core.presentation.FormFactor
@@ -121,26 +126,22 @@ class ShellScreenshotTest {
     }
 
     @Test
-    fun editor_shows_the_category_chips() {
-        val e = com.adamfoerster.mdcalendar.core.domain.CalendarEvent(
-            id = "ev-1", title = "Dentista",
-            start = kotlinx.datetime.LocalDateTime(2026, 12, 15, 9, 0), end = kotlinx.datetime.LocalDateTime(2026, 12, 15, 10, 0),
-            category = com.adamfoerster.mdcalendar.core.domain.EventCategory.FAMILY,
-        )
+    fun editor_shows_the_selected_calendar_on_phone_and_desktop() {
+        val state = ScreenFixtures.editorState(ScreenFixtures.editorEvent.copy(category = EventCategory.FAMILY))
         fun Bitmap.count(r: Int, g: Int, b: Int): Int {
             var n = 0
             for (y in 0 until height) for (x in 0 until width) if (isColor(x, y, r, g, b)) n++
             return n
         }
-        for (name in listOf("editor-category-phone" to (390 to 844), "editor-category-desktop" to (1280 to 800))) {
-            val img = renderPng(name.first, name.second.first, name.second.second) {
-                com.adamfoerster.mdcalendar.feature.calendar.EventEditorDialog(e, isNew = false, onDismiss = {}, onSave = {})
-            }
-            assertEquals(name.second.first * 2, img.width)
-            assertTrue(img.count(226, 232, 222) > 300, "${name.first}: selected chip uses the design 'selected' fill")
-            for ((r, g, b) in listOf(Triple(0x1D, 0x42, 0x31), Triple(0x97, 0x7A, 0x43), Triple(0x2B, 0x4A, 0x74), Triple(0x6A, 0x21, 0x31))) {
-                assertTrue(img.count(r, g, b) > 10, "${name.first}: category dot ($r,$g,$b) is drawn")
-            }
+        val phone = renderPng("editor-shell-phone", 390, 844) {
+            PhoneEditorScreen(state, onAction = {}, insets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp), ime = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp))
+        }
+        val desktop = renderPng("editor-shell-desktop", 1280, 800) { DesktopEditorModal(state, onAction = {}) }
+        assertEquals(390 * 2, phone.width)
+        assertEquals(1280 * 2, desktop.width)
+        for ((name, img) in listOf("phone" to phone, "desktop" to desktop)) {
+            assertTrue(img.count(0x97, 0x7A, 0x43) > 10, "$name: the FAMILY calendar colour square is drawn")
+            assertTrue(img.count(0x1D, 0x42, 0x31) > 300, "$name: the Save button fill is drawn")
         }
     }
 }

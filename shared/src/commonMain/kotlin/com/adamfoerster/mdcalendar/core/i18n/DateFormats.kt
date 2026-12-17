@@ -20,6 +20,14 @@ object DateFormats {
             "year" to date.year,
         )
 
+    /** "15/12/2026" (PT, ES) or "12/15/2026" (EN): all digits, zero padded, for the editor's date fields. */
+    fun numericDate(common: CommonStrings, date: LocalDate): String =
+        common.numericDatePattern.fill(
+            "day" to date.day.toString().padStart(2, '0'),
+            "month" to date.monthNumber.toString().padStart(2, '0'),
+            "year" to date.year.toString().padStart(4, '0'),
+        )
+
     /** "Tuesday, December 15" (no zero padding). */
     fun dayHeading(common: CommonStrings, date: LocalDate): String =
         common.dayHeadingPattern.fill(

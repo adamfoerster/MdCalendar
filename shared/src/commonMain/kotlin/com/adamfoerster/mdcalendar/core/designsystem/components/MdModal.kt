@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +31,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
+import com.adamfoerster.mdcalendar.core.designsystem.MdDayDimens
 import com.adamfoerster.mdcalendar.core.designsystem.MdElevation
 import com.adamfoerster.mdcalendar.core.designsystem.MdIcons
 import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
@@ -36,6 +39,8 @@ import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
 /**
  * `.scrim` + `.modal`, drawn in the composition tree (not a `Dialog` window, so it also renders offscreen).
  * Clicking the scrim or pressing Esc calls [onDismiss]. The panel sits [top] from the top, centred.
+ * [eyebrow] is a line of small mono text above the title (it may wrap); with [scrollBody] the body scrolls when the window
+ * is too short, while the header and the footer stay in view.
  */
 @Composable
 fun MdModal(
@@ -44,6 +49,9 @@ fun MdModal(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     top: Dp = MdTheme.spacing.s0_5,
+    eyebrow: String? = null,
+    scrollBody: Boolean = false,
+    bodyGap: Dp = MdTheme.spacing.s4,
     footer: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -90,17 +98,24 @@ fun MdModal(
                         top = MdTheme.spacing.s5, bottom = MdTheme.spacing.s3,
                     ),
                 horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s4),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = if (eyebrow == null) Alignment.CenterVertically else Alignment.Top,
             ) {
-                Text(title, style = MdTheme.type.h3, color = c.text, modifier = Modifier.weight(1f))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MdTheme.spacing.s1)) {
+                    if (eyebrow != null) {
+                        Text(eyebrow, style = MdTheme.type.mono.copy(fontSize = MdDayDimens.fileNameSize, lineHeight = MdDayDimens.fileNameLine), color = c.accentText)
+                    }
+                    Text(title, style = MdTheme.type.h3, color = c.text)
+                }
                 MdIconButton(MdIcons.Close, closeLabel, onDismiss, small = true)
             }
             Column(
-                modifier = Modifier.fillMaxWidth().padding(
-                    start = MdTheme.spacing.s5, end = MdTheme.spacing.s5,
-                    top = MdTheme.spacing.s3, bottom = MdTheme.spacing.s5,
-                ),
-                verticalArrangement = Arrangement.spacedBy(MdTheme.spacing.s4),
+                modifier = (if (scrollBody) Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()) else Modifier)
+                    .fillMaxWidth()
+                    .padding(
+                        start = MdTheme.spacing.s5, end = MdTheme.spacing.s5,
+                        top = MdTheme.spacing.s3, bottom = MdTheme.spacing.s5,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(bodyGap),
             ) { content() }
             if (footer != null) {
                 Row(

@@ -32,6 +32,28 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.5.0",
+            features = listOf(
+                LocalizedText(
+                    "A new event editor: full screen on the phone, a clear form on the desktop. Pick dates from a calendar, type times, choose the calendar, and you'll be asked before losing unsaved changes.",
+                    "Novo editor de eventos: tela cheia no celular e um formulário claro no computador. Escolha datas num calendário, digite os horários, escolha o calendário — e o app pergunta antes de descartar alterações não salvas.",
+                    "Nuevo editor de eventos: pantalla completa en el teléfono y un formulario claro en el ordenador. Elige fechas en un calendario, escribe las horas, elige el calendario, y la app pregunta antes de descartar cambios sin guardar.",
+                ),
+            ),
+            fixes = listOf(
+                LocalizedText(
+                    "Tapping Save twice no longer creates the event twice.",
+                    "Tocar duas vezes em Salvar não cria mais o evento em dobro.",
+                    "Tocar Guardar dos veces ya no crea el evento dos veces.",
+                ),
+                LocalizedText(
+                    "If saving fails, your event is no longer lost: the old note stays untouched.",
+                    "Se o salvamento falhar, o evento não se perde mais: a nota antiga continua intacta.",
+                    "Si falla el guardado, el evento ya no se pierde: la nota anterior queda intacta.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.4.1",
             fixes = listOf(
                 LocalizedText(

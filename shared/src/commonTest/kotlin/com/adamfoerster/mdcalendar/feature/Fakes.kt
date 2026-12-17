@@ -23,14 +23,28 @@ class FakeCalendarRepository(initial: List<CalendarEvent> = emptyList()) : Calen
     var deleteFailure: Throwable? = null
     /** When set, saveEvent returns the event under this id (the file was renamed). */
     var saveIdOverride: String? = null
+    /** Every event that reached saveEvent, in order (also the ones that then failed). */
+    val saveCalls = mutableListOf<CalendarEvent>()
+    /** When set, saveEvent suspends on this after recording the call (a slow write: lets a test press Save twice). */
+    var saveGate: CompletableDeferred<Unit>? = null
+    /** When set, saveEvent throws it (use a CancellationException to check it is rethrown). */
+    var saveFailure: Throwable? = null
+    /** When set, listEvents throws it. */
+    var listFailure: Throwable? = null
 
     override suspend fun activeFolderLabel(): String? = folder.second
     override suspend fun setFolder(treeUri: String?, label: String?) {
         setFolderFailure?.let { throw it }
         folder = treeUri to label
     }
-    override suspend fun listEvents(): List<CalendarEvent> = stored.sortedBy { it.start }
+    override suspend fun listEvents(): List<CalendarEvent> {
+        listFailure?.let { throw it }
+        return stored.sortedBy { it.start }
+    }
     override suspend fun saveEvent(event: CalendarEvent): CalendarEvent {
+        saveCalls += event
+        saveGate?.await()
+        saveFailure?.let { throw it }
         if (failSave) error("disk full")
         val saved = event.copy(id = saveIdOverride ?: event.id.ifBlank { "ev-${stored.size + 1}" })
         stored.removeAll { it.id == saved.id }
