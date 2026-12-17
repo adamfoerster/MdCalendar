@@ -13,8 +13,8 @@ data class CalendarState(
     val selectedDay: LocalDate? = null,
     val viewMode: ViewMode = ViewMode.MONTH,
     val events: List<CalendarEvent> = emptyList(),
-    /** The event open in the editor (empty id = new), or null with the editor closed. */
-    val editing: CalendarEvent? = null,
+    /** The open editor (an empty `original.id` = a new event), or null with the editor closed. */
+    val editor: EditorState? = null,
     /** The id of the event shown on the Event screen (phone page / desktop panel), or null. */
     val openEventId: String? = null,
     /** The event waiting for the user to confirm its deletion, or null. */
@@ -31,6 +31,24 @@ data class CalendarState(
 
     /** The event shown on the Event screen: the one in [events] with [openEventId]. */
     val openEvent: CalendarEvent? get() = openEventId?.let { id -> events.firstOrNull { it.id == id } }
+}
+
+/** The event editor: the form, what is wrong with it and which of its overlays are open. */
+data class EditorState(
+    val original: CalendarEvent,
+    val form: EventForm,
+    val errors: Set<EditorError> = emptySet(),
+    /** The date field whose picker is open, or null. */
+    val picker: DateField? = null,
+    /** The "discard changes?" question is showing. */
+    val confirmDiscard: Boolean = false,
+    /** A save is running: further saves are ignored until it ends. */
+    val saving: Boolean = false,
+) {
+    val isNew: Boolean get() = original.id.isEmpty()
+
+    /** The form differs from the one the event produces. */
+    val dirty: Boolean get() = form != EventForm.from(original)
 }
 
 sealed interface CalendarAction {
@@ -62,8 +80,21 @@ sealed interface CalendarAction {
     /** Asks for confirmation before deleting; [DeleteEvent] is the confirmed delete. */
     data class AskDelete(val event: CalendarEvent) : CalendarAction
     data object DismissDelete : CalendarAction
-    data object DismissEditor : CalendarAction
-    data class SaveEvent(val event: CalendarEvent) : CalendarAction
+
+    /** The user changed a field of the open editor. */
+    data class EditorEdit(val edit: FormEdit) : CalendarAction
+    data class OpenDatePicker(val field: DateField) : CalendarAction
+    data class PickDate(val date: LocalDate) : CalendarAction
+    data object DismissDatePicker : CalendarAction
+    data object SaveEditor : CalendarAction
+
+    /** The X, Cancel or scrim: closes at once when nothing changed, otherwise asks first. */
+    data object RequestCloseEditor : CalendarAction
+
+    /** System Back or Esc: closes the picker, then the question, then the editor. */
+    data object EditorBack : CalendarAction
+    data object KeepEditing : CalendarAction
+    data object DiscardChanges : CalendarAction
     data class DeleteEvent(val event: CalendarEvent) : CalendarAction
 
     /** Texto do .ics escolhido, ou null se o arquivo não pôde ser lido. */
@@ -83,4 +114,6 @@ sealed interface CalendarUiEvent {
     data object SaveFailed : CalendarUiEvent
     data object Deleted : CalendarUiEvent
     data object DeleteFailed : CalendarUiEvent
+    data object Created : CalendarUiEvent
+    data object LoadFailed : CalendarUiEvent
 }

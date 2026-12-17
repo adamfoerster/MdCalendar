@@ -2,10 +2,12 @@ package com.adamfoerster.mdcalendar.feature
 
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.CurrentTime
+import com.adamfoerster.mdcalendar.core.domain.EventCategory
 import com.adamfoerster.mdcalendar.core.domain.Today
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarAction
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarUiEvent
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarViewModel
+import com.adamfoerster.mdcalendar.feature.calendar.FormEdit
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,10 +85,14 @@ class CalendarViewModelTest {
         val vm = vm()
         vm.onAction(CalendarAction.OpenDay(LocalDate(2026, 12, 20)))
         vm.onAction(CalendarAction.NewEvent)
-        val e = vm.state.value.editing!!
-        assertEquals("", e.id)
-        assertEquals(LocalDateTime(2026, 12, 20, 9, 0), e.start)
-        assertEquals(LocalDateTime(2026, 12, 20, 10, 0), e.end)
+        val e = vm.state.value.editor!!
+        assertTrue(e.isNew)
+        assertEquals("", e.original.id)
+        assertEquals(LocalDateTime(2026, 12, 20, 9, 0), e.original.start)
+        assertEquals(LocalDateTime(2026, 12, 20, 10, 0), e.original.end)
+        assertEquals(LocalDate(2026, 12, 20), e.form.startDate)
+        assertEquals("09:00", e.form.startTime)
+        assertEquals("10:00", e.form.endTime)
     }
 
     @Test
@@ -94,9 +100,13 @@ class CalendarViewModelTest {
         val repo = FakeCalendarRepository()
         val vm = vm(repo)
         vm.onAction(CalendarAction.NewEvent)
-        vm.onAction(CalendarAction.SaveEvent(ev))
-        assertNull(vm.state.value.editing)
-        assertEquals(listOf(ev), vm.state.value.events)
+        vm.onAction(CalendarAction.EditorEdit(FormEdit.Title("A")))
+        vm.onAction(CalendarAction.SaveEditor)
+        assertNull(vm.state.value.editor)
+        val saved = vm.state.value.events.single()
+        assertEquals("A", saved.title)
+        assertEquals(LocalDateTime(2026, 12, 15, 9, 0), saved.start)
+        assertEquals(LocalDateTime(2026, 12, 15, 10, 0), saved.end)
     }
 
     @Test
@@ -104,8 +114,11 @@ class CalendarViewModelTest {
         val repo = FakeCalendarRepository().apply { failSave = true }
         val vm = vm(repo)
         vm.onAction(CalendarAction.EditEvent(ev))
-        vm.onAction(CalendarAction.SaveEvent(ev))
-        assertEquals(ev, vm.state.value.editing)
+        vm.onAction(CalendarAction.EditorEdit(FormEdit.Title("A2")))
+        vm.onAction(CalendarAction.SaveEditor)
+        val editor = vm.state.value.editor!!
+        assertEquals(ev, editor.original)
+        assertEquals("A2", editor.form.title)
         assertEquals(CalendarUiEvent.SaveFailed, vm.events.first())
     }
 
@@ -114,7 +127,7 @@ class CalendarViewModelTest {
         val vm = vm(FakeCalendarRepository(listOf(ev)))
         vm.onAction(CalendarAction.EditEvent(ev))
         vm.onAction(CalendarAction.DeleteEvent(ev))
-        assertNull(vm.state.value.editing)
+        assertNull(vm.state.value.editor)
         assertTrue(vm.state.value.events.isEmpty())
     }
 
@@ -166,12 +179,13 @@ class CalendarViewModelTest {
         val repo = FakeCalendarRepository()
         val vm = vm(repo)
         val e = ev.copy(
-            category = com.adamfoerster.mdcalendar.core.domain.EventCategory.STUDY,
+            category = EventCategory.STUDY,
             extraFrontmatter = listOf("tags: [x]"),
         )
-        vm.onAction(CalendarAction.NewEvent)
-        vm.onAction(CalendarAction.SaveEvent(e))
-        assertEquals(listOf(e), vm.state.value.events)
+        vm.onAction(CalendarAction.EditEvent(e))
+        vm.onAction(CalendarAction.EditorEdit(FormEdit.Title("A2")))
+        vm.onAction(CalendarAction.SaveEditor)
+        assertEquals(listOf(e.copy(title = "A2")), vm.state.value.events)
     }
 
     @Test
@@ -183,7 +197,8 @@ class CalendarViewModelTest {
         assertEquals(LocalDate(2026, 12, 20), s.cursor)
         assertEquals(ViewMode.MONTH, s.viewMode)
         vm.onAction(CalendarAction.NewEvent)
-        assertEquals(LocalDateTime(2026, 12, 20, 9, 0), vm.state.value.editing?.start)
+        assertEquals(LocalDateTime(2026, 12, 20, 9, 0), vm.state.value.editor?.original?.start)
+        assertEquals(LocalDate(2026, 12, 20), vm.state.value.editor?.form?.startDate)
     }
 
     @Test
@@ -248,7 +263,8 @@ class CalendarViewModelTest {
         vm.onAction(CalendarAction.SetViewMode(ViewMode.WEEK))
         vm.onAction(CalendarAction.NextWeek)
         vm.onAction(CalendarAction.NewEvent)
-        assertEquals(LocalDateTime(2026, 12, 22, 9, 0), vm.state.value.editing?.start)
+        assertEquals(LocalDateTime(2026, 12, 22, 9, 0), vm.state.value.editor?.original?.start)
+        assertEquals(LocalDate(2026, 12, 22), vm.state.value.editor?.form?.startDate)
     }
 
     @Test
@@ -343,7 +359,10 @@ class CalendarViewModelTest {
             vm.onAction(action)
             assertNull(vm.state.value.openEventId, "$action closes the open event")
         }
-        val keeping = listOf(CalendarAction.Tick, CalendarAction.EditEvent(ev), CalendarAction.DismissEditor, CalendarAction.Refresh)
+        val keeping = listOf(
+            CalendarAction.Tick, CalendarAction.EditEvent(ev), CalendarAction.RequestCloseEditor, CalendarAction.EditorBack,
+            CalendarAction.Refresh,
+        )
         for (action in keeping) {
             val vm = vmWith(ev)
             vm.onAction(CalendarAction.OpenEvent(ev))
@@ -373,7 +392,7 @@ class CalendarViewModelTest {
         assertTrue(repo.stored.isEmpty())
         assertTrue(s.events.isEmpty())
         assertNull(s.pendingDelete)
-        assertNull(s.editing)
+        assertNull(s.editor)
         assertNull(s.openEventId)
         assertEquals(CalendarUiEvent.Deleted, vm.events.first())
     }
@@ -398,7 +417,7 @@ class CalendarViewModelTest {
         assertEquals(CalendarUiEvent.DeleteFailed, vm.events.first())
         assertNull(s.pendingDelete)
         assertEquals("ev-a", s.openEventId)
-        assertEquals(ev, s.editing)
+        assertEquals(ev, s.editor?.original)
         assertEquals(listOf(ev), s.events)
     }
 
@@ -407,11 +426,11 @@ class CalendarViewModelTest {
         val vm = vmWith(ev)
         vm.onAction(CalendarAction.OpenEvent(ev))
         vm.onAction(CalendarAction.EditEvent(ev))
-        val edited = ev.copy(title = "A2")
-        vm.onAction(CalendarAction.SaveEvent(edited))
+        vm.onAction(CalendarAction.EditorEdit(FormEdit.Title("A2")))
+        vm.onAction(CalendarAction.SaveEditor)
         assertEquals("ev-a", vm.state.value.openEventId)
         assertEquals("A2", vm.state.value.openEvent?.title)
-        assertNull(vm.state.value.editing)
+        assertNull(vm.state.value.editor)
     }
 
     @Test
@@ -420,7 +439,8 @@ class CalendarViewModelTest {
         val vm = vm(repo)
         vm.onAction(CalendarAction.OpenEvent(ev))
         vm.onAction(CalendarAction.EditEvent(ev))
-        vm.onAction(CalendarAction.SaveEvent(ev.copy(title = "Renamed")))
+        vm.onAction(CalendarAction.EditorEdit(FormEdit.Title("Renamed")))
+        vm.onAction(CalendarAction.SaveEditor)
         assertEquals("ev-renamed", vm.state.value.openEventId)
         assertEquals("Renamed", vm.state.value.openEvent?.title)
     }

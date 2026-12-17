@@ -5,6 +5,19 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-16
+
+### Added
+- Event editor from the design handoff (m6/d5): a full-screen page on the phone and a modal on the desktop, with title, all-day switch, start/end date and time, calendar (category), location and description. Dates are picked from a month grid that starts on the configured first weekday; times are typed (14:30, 1430, 14h30). Closing with unsaved changes asks first; Back closes the date picker first. A new event opens its day after saving.
+
+### Changed
+- The old editor dialog is gone. The phone editor has no Delete (it is on the Event page); the desktop editor keeps Delete for existing events. Description is plain text.
+
+### Fixed
+- Saving twice quickly no longer creates two notes.
+- A failure while reading the folder after a save no longer crashes the app; a message is shown.
+- Saving an event now writes the new note before removing the old one, so a failed write no longer loses the event.
+
 ## [1.4.1] - 2026-12-16
 
 ### Fixed

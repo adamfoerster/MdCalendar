@@ -28,6 +28,7 @@ object MdIcons {
         "M${cx - r} $cy a$r $r 0 1 0 ${2 * r} 0 a$r $r 0 1 0 ${-2 * r} 0"
 
     val ChevronLeft: ImageVector by lazy { icon("ChevronLeft", "M15 5l-7 7 7 7") }
+    val ChevronDown: ImageVector by lazy { icon("ChevronDown", "M6 9l6 6 6-6") }
     val ChevronRight: ImageVector by lazy { icon("ChevronRight", "M9 5l7 7-7 7") }
     val Plus: ImageVector by lazy { icon("Plus", "M12 5v14M5 12h14") }
     val Search: ImageVector by lazy { icon("Search", circle(11f, 11f, 6f), "M20 20l-4.2-4.2") }

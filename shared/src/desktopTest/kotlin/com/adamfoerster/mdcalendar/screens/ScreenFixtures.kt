@@ -2,8 +2,14 @@ package com.adamfoerster.mdcalendar.screens
 
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.EventCategory
+import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarState
+import com.adamfoerster.mdcalendar.feature.calendar.DateField
+import com.adamfoerster.mdcalendar.feature.calendar.EditorError
+import com.adamfoerster.mdcalendar.feature.calendar.EditorState
+import com.adamfoerster.mdcalendar.feature.calendar.EventForm
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -85,4 +91,36 @@ object ScreenFixtures {
     /** The Event screen of [event] (it is the only event, open). */
     fun eventState(event: CalendarEvent = longEvent) =
         dayState(day = event.start.date, events = listOf(event), openEventId = event.id)
+
+    /** The editor's long values (AC24): a long title, a long location, a PERSONAL category (a unique colour on the page). */
+    val editorEvent = CalendarEvent(
+        "ev-editor-1", "Reunião de pais na escola com a coordenação pedagógica",
+        LocalDateTime(2026, 12, 15, 19, 0), LocalDateTime(2026, 12, 15, 20, 30),
+        location = "Escola Municipal · Sala 4, bloco B",
+        description = "Levar os documentos e a lista de materiais do próximo semestre.",
+        category = EventCategory.PERSONAL, extraFrontmatter = listOf("alarm: -30m"),
+    )
+
+    /**
+     * The state with the editor open on [event]: [isNew] blanks the id, [allDay] makes it the 15th-17th all-day event,
+     * [errors] and [picker] are shown as given, [firstDayOfWeek] drives the date picker grid.
+     */
+    fun editorState(
+        event: CalendarEvent = editorEvent,
+        isNew: Boolean = false,
+        allDay: Boolean = false,
+        errors: Set<EditorError> = emptySet(),
+        picker: DateField? = null,
+        firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
+    ): CalendarState {
+        var original = if (isNew) event.copy(id = "") else event
+        if (allDay) {
+            val day = original.start.date
+            original = original.copy(
+                allDay = true, start = LocalDateTime(day, LocalTime(0, 0)), end = LocalDateTime(day.plusDays(3), LocalTime(0, 0)),
+            )
+        }
+        return dayState(day = original.start.date, events = emptyList())
+            .copy(editor = EditorState(original, EventForm.from(original), errors, picker), firstDayOfWeek = firstDayOfWeek)
+    }
 }

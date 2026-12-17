@@ -1,5 +1,6 @@
 package com.adamfoerster.mdcalendar.core.data.storage
 
+import com.adamfoerster.mdcalendar.core.data.markdown.MarkdownCodec
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -160,5 +161,58 @@ class DesktopCalendarRepositoryTest {
         repo.countMarkdownNotes(dir.absolutePath)
         assertEquals("vault2", repo.activeFolderLabel())
         assertEquals(before, dir.walkTopDown().map { it.name }.sorted().toList())
+    }
+
+    // ---- Write before delete (1.5.0): a failed write must never cost the old note ----
+
+    /**
+     * A write that cannot succeed on any file system: the new file name (date + 40 char slug + "__" + id + ".md") is longer
+     * than the 255 character limit of one path component, while the old name (title "a") fits.
+     */
+    private fun longIdPair(): Pair<String, String> {
+        val id = "x".repeat(233)
+        val oldName = "2026-12-20_a__$id.md" // 250 characters
+        assertEquals(250, oldName.length)
+        return id to oldName
+    }
+
+    @Test
+    fun a_save_whose_write_fails_leaves_the_old_note_untouched() = runTest {
+        val (id, oldName) = longIdPair()
+        defaultDir.mkdirs()
+        val oldText = "---\nstart: 2026-12-20T09:30\nend: 2026-12-20T10:30\ntags: [keep]\n---\n# a\n\nOld text.\n"
+        defaultDir.resolve(oldName).writeText(oldText)
+        val old = repo.listEvents().single()
+        assertEquals(id, old.id)
+
+        val failure = runCatching { repo.saveEvent(old.copy(title = "b".repeat(40))) }.exceptionOrNull()
+
+        // Whether the repository throws or swallows, the old note is still there, byte for byte, and it is the only file.
+        assertEquals(listOf(oldName), defaultDir.listFiles().orEmpty().map { it.name }, "failure was: $failure")
+        assertEquals(oldText, defaultDir.resolve(oldName).readText())
+        assertEquals("a", repo.listEvents().single().title)
+    }
+
+    @Test
+    fun renaming_an_event_leaves_exactly_the_new_file_and_no_leftovers() = runTest {
+        val saved = repo.saveEvent(event("Dentist"))
+        val renamed = repo.saveEvent(saved.copy(title = "Orthodontist"))
+        val names = defaultDir.listFiles().orEmpty().map { it.name }
+        assertEquals(1, names.size, "$names")
+        assertTrue(names.single().contains("orthodontist") && names.single().endsWith(".md"), names.single())
+        assertEquals(names.single(), MarkdownCodec.fileNameFor(renamed))
+        assertEquals("Orthodontist", repo.listEvents().single().title)
+    }
+
+    @Test
+    fun saving_again_with_the_same_title_replaces_the_file_in_place_and_leaves_no_temporary_file() = runTest {
+        val saved = repo.saveEvent(event("Dentist"))
+        val again = repo.saveEvent(saved.copy(location = "Other clinic"))
+        val files = defaultDir.listFiles().orEmpty()
+        assertEquals(1, files.size, files.joinToString { it.name })
+        assertTrue(files.single().name.endsWith(".md") && !files.single().name.endsWith(".md.md"), files.single().name)
+        assertEquals("Other clinic", repo.listEvents().single().location)
+        assertEquals(1, repo.listEvents().size)
+        assertEquals(again.id, repo.listEvents().single().id)
     }
 }

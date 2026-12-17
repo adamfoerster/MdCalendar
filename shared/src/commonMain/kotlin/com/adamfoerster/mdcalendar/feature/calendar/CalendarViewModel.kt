@@ -72,17 +72,26 @@ class CalendarViewModel(
             CalendarAction.NewEvent -> _state.update {
                 val day = it.dayInView
                 it.copy(
-                    editing = CalendarEvent(
-                        id = "",
-                        title = "",
-                        start = LocalDateTime(day, LocalTime(9, 0)),
-                        end = LocalDateTime(day, LocalTime(10, 0)),
+                    editor = editorFor(
+                        CalendarEvent(
+                            id = "",
+                            title = "",
+                            start = LocalDateTime(day, LocalTime(9, 0)),
+                            end = LocalDateTime(day, LocalTime(10, 0)),
+                        ),
                     ),
                 )
             }
-            is CalendarAction.EditEvent -> _state.update { it.copy(editing = action.event) }
-            CalendarAction.DismissEditor -> _state.update { it.copy(editing = null) }
-            is CalendarAction.SaveEvent -> save(action.event)
+            is CalendarAction.EditEvent -> _state.update { it.copy(editor = editorFor(action.event)) }
+            is CalendarAction.EditorEdit -> editForm(action.edit)
+            is CalendarAction.OpenDatePicker -> updateEditor { it.copy(picker = action.field) }
+            is CalendarAction.PickDate -> pickDate(action.date)
+            CalendarAction.DismissDatePicker -> updateEditor { it.copy(picker = null) }
+            CalendarAction.SaveEditor -> saveEditor()
+            CalendarAction.RequestCloseEditor -> requestClose()
+            CalendarAction.EditorBack -> editorBack()
+            CalendarAction.KeepEditing -> updateEditor { it.copy(confirmDiscard = false) }
+            CalendarAction.DiscardChanges -> _state.update { it.copy(editor = null) }
             is CalendarAction.DeleteEvent -> delete(action.event)
             is CalendarAction.ImportIcs -> import(action.text)
             is CalendarAction.SetFolder -> changeFolder(action.treeUri, action.label, CalendarUiEvent.FolderChanged)
@@ -95,31 +104,94 @@ class CalendarViewModel(
         _state.update { val c = move(it.cursor); it.copy(cursor = c, selectedDay = c, openEventId = null) }
     }
 
+    /** Reads the folder. A failure keeps the events already shown and says so, instead of crashing. */
     private fun refresh() {
         viewModelScope.launch {
-            val events = repository.listEvents()
-            val label = repository.activeFolderLabel()
-            _state.update { s ->
-                // An open event that was deleted or renamed outside the app is gone.
-                val open = s.openEventId?.takeIf { id -> events.any { it.id == id } }
-                s.copy(events = events, folderLabel = label, openEventId = open)
+            try {
+                val events = repository.listEvents()
+                val label = repository.activeFolderLabel()
+                _state.update { s ->
+                    // An open event that was deleted or renamed outside the app is gone.
+                    val open = s.openEventId?.takeIf { id -> events.any { it.id == id } }
+                    s.copy(events = events, folderLabel = label, openEventId = open)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.send(CalendarUiEvent.LoadFailed)
             }
         }
     }
 
-    private fun save(event: CalendarEvent) {
+    private fun editorFor(event: CalendarEvent) = EditorState(original = event, form = EventForm.from(event))
+
+    private fun updateEditor(change: (EditorState) -> EditorState) {
+        _state.update { s -> s.editor?.let { s.copy(editor = change(it)) } ?: s }
+    }
+
+    /** Applies [edit] and forgets the errors the new form no longer has. */
+    private fun applyEdit(editor: EditorState, edit: FormEdit): EditorState {
+        val form = editor.form.apply(edit)
+        return editor.copy(form = form, errors = editor.errors.intersect(validate(form)))
+    }
+
+    private fun editForm(edit: FormEdit) = updateEditor { applyEdit(it, edit) }
+
+    private fun pickDate(date: LocalDate) = updateEditor { editor ->
+        val edit = when (editor.picker) {
+            DateField.START -> FormEdit.StartDate(date)
+            DateField.END -> FormEdit.EndDate(date)
+            null -> return@updateEditor editor
+        }
+        applyEdit(editor, edit).copy(picker = null)
+    }
+
+    private fun requestClose() = _state.update { s ->
+        val editor = s.editor ?: return@update s
+        if (editor.dirty) s.copy(editor = editor.copy(confirmDiscard = true)) else s.copy(editor = null)
+    }
+
+    /** Back closes the picker, then the discard question, then the editor itself (asking first when it is dirty). */
+    private fun editorBack() {
+        val editor = _state.value.editor ?: return
+        when {
+            editor.picker != null -> updateEditor { it.copy(picker = null) }
+            editor.confirmDiscard -> updateEditor { it.copy(confirmDiscard = false) }
+            else -> requestClose()
+        }
+    }
+
+    private fun saveEditor() {
+        if (_state.value.editor?.saving != false) return
+        // A start time still being typed counts: commit it first.
+        updateEditor { applyEdit(it, FormEdit.CommitStartTime) }
+        val editor = _state.value.editor ?: return
+        val errors = validate(editor.form)
+        if (errors.isNotEmpty()) {
+            updateEditor { it.copy(errors = errors) }
+            return
+        }
+        updateEditor { it.copy(errors = emptySet(), saving = true) }
+        save(toEvent(editor.original, editor.form), isNew = editor.isNew)
+    }
+
+    private fun save(event: CalendarEvent, isNew: Boolean) {
         viewModelScope.launch {
             try {
                 val saved = repository.saveEvent(event)
-                _state.update {
+                _state.update { s ->
                     // The open event follows the id the repository gave it (the file may have been renamed).
-                    val open = if (it.openEventId == event.id) saved.id else it.openEventId
-                    it.copy(editing = null, openEventId = open)
+                    val open = if (s.openEventId == event.id) saved.id else s.openEventId
+                    val closed = s.copy(editor = null, openEventId = open)
+                    // A new event shows its own day, in the view the user is in.
+                    if (isNew) closed.copy(cursor = saved.start.date, selectedDay = saved.start.date) else closed
                 }
                 refresh()
+                if (isNew) _events.send(CalendarUiEvent.Created)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                updateEditor { it.copy(saving = false) }
                 _events.send(CalendarUiEvent.SaveFailed)
             }
         }
@@ -131,7 +203,7 @@ class CalendarViewModel(
                 repository.deleteEvent(event)
                 _state.update {
                     it.copy(
-                        editing = null,
+                        editor = null,
                         pendingDelete = null,
                         openEventId = it.openEventId?.takeIf { id -> id != event.id },
                     )

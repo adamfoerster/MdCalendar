@@ -5,6 +5,7 @@ import com.adamfoerster.mdcalendar.core.presentation.formFactorFor
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
@@ -20,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
 import com.adamfoerster.mdcalendar.core.domain.CurrentTime
 import org.koin.compose.koinInject
 import com.adamfoerster.mdcalendar.core.i18n.strings
@@ -34,7 +36,10 @@ import com.adamfoerster.mdcalendar.feature.calendar.CalendarScreen
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarSidebar
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarToolbarNav
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarViewModel
+import com.adamfoerster.mdcalendar.feature.calendar.DesktopEditorModal
+import com.adamfoerster.mdcalendar.feature.calendar.PhoneEditorScreen
 import com.adamfoerster.mdcalendar.feature.calendar.PhoneEventScreen
+import com.adamfoerster.mdcalendar.feature.calendar.editorSnackbarBottom
 import com.adamfoerster.mdcalendar.feature.calendar.eventSnackbarBottom
 import com.adamfoerster.mdcalendar.feature.calendar.calendarMessage
 import com.adamfoerster.mdcalendar.feature.settings.SettingsDialog
@@ -131,6 +136,33 @@ fun AppShellRoot(
         }
         // After the handler above, so it wins: Back closes the event page and leaves the tab, day and scroll as they were.
         PlatformBackHandler(enabled = eventPage) { viewModel.onAction(CalendarAction.CloseEvent) }
+
+        // m6 / d5: the editor goes over everything, the Event page included, with its own snackbar above the footer.
+        val editorOpen = state.editor != null
+        if (editorOpen) {
+            if (form == FormFactor.PHONE) {
+                PhoneEditorScreen(state, viewModel::onAction)
+                SnackbarHost(
+                    snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(
+                            bottom = editorSnackbarBottom(
+                                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                                WindowInsets.ime.asPaddingValues().calculateBottomPadding(),
+                            ),
+                        ),
+                )
+            } else {
+                DesktopEditorModal(state, viewModel::onAction)
+                SnackbarHost(
+                    snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = MdTheme.spacing.s5),
+                )
+            }
+        }
+        // Declared last, so it wins: Back closes the date picker, then the discard question, then the editor.
+        PlatformBackHandler(enabled = form == FormFactor.PHONE && editorOpen) { viewModel.onAction(CalendarAction.EditorBack) }
     }
 
     CalendarDialogs(state, viewModel::onAction)

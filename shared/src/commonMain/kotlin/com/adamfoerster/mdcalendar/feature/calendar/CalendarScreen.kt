@@ -176,17 +176,9 @@ fun RowScope.CalendarToolbarNav(state: CalendarState, onAction: (CalendarAction)
     }
 }
 
-/** The event editor (while an event is being created or edited) and the delete confirmation. */
+/** The dialogs the editor and the Event screen ask with: delete the event, discard the unsaved changes. */
 @Composable
 fun CalendarDialogs(state: CalendarState, onAction: (CalendarAction) -> Unit) {
-    state.editing?.let { event ->
-        EventEditorDialog(
-            event = event,
-            isNew = event.id.isEmpty(),
-            onDismiss = { onAction(CalendarAction.DismissEditor) },
-            onSave = { onAction(CalendarAction.SaveEvent(it)) },
-            onDelete = if (event.id.isNotEmpty()) ({ onAction(CalendarAction.AskDelete(event)) }) else null,
-        )
-    }
+    DiscardConfirm(state, onAction)
     DeleteConfirm(state, onAction)
 }

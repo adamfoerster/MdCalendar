@@ -92,26 +92,42 @@ class AndroidCalendarRepository(
         }.sortedBy { it.start }
     }
 
+    /**
+     * Writes the new note first and only then removes the old file(s) of the same id, so a failed write never costs the
+     * note that was already there. SAF cannot rename over an existing name, so a note that keeps its name is written
+     * under a free one (`name~1.md`), the old file is deleted, and the new one is renamed back; if that rename is
+     * refused the note simply stays as `name~1.md` (the returned id says so), with nothing lost.
+     */
     override suspend fun saveEvent(event: CalendarEvent): CalendarEvent = withContext(io) {
         val ev = event.copy(id = event.id.ifBlank { CalendarEvent.newId() })
         if (!ev.isValid()) return@withContext ev
-        // remove versão antiga do mesmo id (título/hora podem ter mudado)
-        for (file in mdFiles()) {
-            if (file.name?.let { MarkdownCodec.idFromFile(it) } == ev.id) {
-                runCatching { file.delete() }
-            }
-        }
         val (folder, _) = eventsFolder()
-        val fileName = uniqueFileName(folder, MarkdownCodec.fileNameFor(ev))
+        val old = filesWithId(ev.id)
+        val desired = MarkdownCodec.fileNameFor(ev)
+        val keepsName = old.any { it.name == desired }
+        val tempName = uniqueFileName(folder, desired) // the old file still holds [desired], so this is a free name
         // Some providers append the extension of the MIME type to the name (".md.md"), others don't:
         // create without it and rename if the final name is not the one we want.
-        val newFile = folder.createFile("text/markdown", fileName.removeSuffix(".md"))
-            ?: throw IllegalStateException("Não foi possível criar o arquivo $fileName")
-        val created = if (newFile.name == fileName || newFile.renameTo(fileName)) newFile
-        else throw IllegalStateException("Não foi possível nomear o arquivo $fileName")
-        writeText(created, MarkdownCodec.encode(ev))
+        val newFile = folder.createFile("text/markdown", tempName.removeSuffix(".md"))
+            ?: throw IllegalStateException("Could not create the file $tempName")
+        try {
+            val created = if (newFile.name == tempName || newFile.renameTo(tempName)) newFile
+            else throw IllegalStateException("Could not name the file $tempName")
+            writeText(created, MarkdownCodec.encode(ev))
+        } catch (e: Exception) {
+            // Nothing was written: remove the empty document, the old note is untouched.
+            runCatching { newFile.delete() }
+            throw e
+        }
+        // The new content is on disk: now the old versions can go.
+        val allOldDeleted = old.map { file -> runCatching { file.delete() }.getOrDefault(false) }.all { it }
+        var fileName = tempName
+        if (keepsName && tempName != desired && allOldDeleted && newFile.renameTo(desired)) fileName = desired
         ev.copy(id = MarkdownCodec.idFromFile(fileName))
     }
+
+    private fun filesWithId(id: String): List<DocumentFile> =
+        mdFiles().filter { file -> file.name?.let { MarkdownCodec.idFromFile(it) } == id }
 
     private fun readText(file: DocumentFile): String =
         context.contentResolver.openInputStream(file.uri)?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
@@ -131,11 +147,7 @@ class AndroidCalendarRepository(
     }
 
     override suspend fun deleteEvent(event: CalendarEvent): Unit = withContext(io) {
-        for (file in mdFiles()) {
-            if (file.name?.let { MarkdownCodec.idFromFile(it) } == event.id) {
-                runCatching { file.delete() }
-            }
-        }
+        for (file in filesWithId(event.id)) runCatching { file.delete() }
     }
 
     override suspend fun importIcs(text: String): Int = withContext(io) {
