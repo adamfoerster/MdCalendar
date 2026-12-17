@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.adamfoerster.mdcalendar.core.designsystem.MdShellDimens
@@ -81,6 +82,6 @@ fun MdButton(
         if (leadingIcon != null) {
             Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(MdShellDimens.icon))
         }
-        Text(text, style = MdTheme.type.button.copy(fontSize = fontSize), color = content, maxLines = 1)
+        Text(text, style = MdTheme.type.button.copy(fontSize = fontSize), color = content, textAlign = TextAlign.Center)
     }
 }

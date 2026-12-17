@@ -32,6 +32,23 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.6.0",
+            features = listOf(
+                LocalizedText(
+                    "Importing a .ics file now shows a preview first: how many events it has, which calendar they go to, and what to do with events you already have: skip, update or copy.",
+                    "Importar um arquivo .ics agora mostra uma prévia antes: quantos eventos ele tem, para qual calendário vão e o que fazer com os que você já tem — ignorar, atualizar ou copiar.",
+                    "Importar un archivo .ics ahora muestra una vista previa primero: cuántos eventos tiene, a qué calendario van y qué hacer con los que ya tienes: omitir, actualizar o copiar.",
+                ),
+            ),
+            fixes = listOf(
+                LocalizedText(
+                    "A problem while importing no longer closes the app.",
+                    "Um problema durante a importação não fecha mais o app.",
+                    "Un problema durante la importación ya no cierra la app.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.5.0",
             features = listOf(
                 LocalizedText(

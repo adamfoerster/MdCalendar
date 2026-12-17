@@ -107,4 +107,48 @@ class IcsParserTest {
         )
         assertEquals(listOf(listOf("Work"), emptyList()), IcsParser.parse(text).events.map { it.categories })
     }
+
+    @Test
+    fun `a leading byte order mark is ignored`() {
+        val bom = "\uFEFF"
+        val text = bom + "BEGIN:VEVENT\r\nUID:a@x\r\nDTSTART:20261215T090000\r\nSUMMARY:A\r\nEND:VEVENT"
+        val e = IcsParser.parse(text).events.single()
+        assertEquals("A", e.title)
+        assertEquals("a@x", e.uid)
+    }
+
+    @Test
+    fun `a byte order mark before the calendar line does not change the events`() {
+        val body = ics("BEGIN:VEVENT", "DTSTART:20261215T090000", "SUMMARY:A", "END:VEVENT")
+        assertEquals(IcsParser.parse(body).events, IcsParser.parse("\uFEFF" + body).events)
+    }
+
+    @Test
+    fun `crlf and lf files give the same events`() {
+        val crlf = ics("BEGIN:VEVENT", "UID:a@x", "DTSTART;VALUE=DATE:20270101", "SUMMARY:Ano Novo", "CATEGORIES:Feriado", "END:VEVENT")
+        assertEquals(IcsParser.parse(crlf).events, IcsParser.parse(crlf.replace("\r\n", "\n")).events)
+        assertEquals(1, IcsParser.parse(crlf.replace("\r\n", "\n")).events.size)
+    }
+
+    @Test
+    fun `text that is not a calendar gives no events and does not throw`() {
+        assertTrue(IcsParser.parse("hello").events.isEmpty())
+        assertTrue(IcsParser.parse("").events.isEmpty())
+    }
+
+    @Test
+    fun `a bad start value gives no event and does not throw`() {
+        assertTrue(IcsParser.parse("BEGIN:VEVENT\nDTSTART:2027xx\nEND:VEVENT").events.isEmpty())
+    }
+
+    @Test
+    fun `the uid is read, and absent when the event has none`() {
+        val events = IcsParser.parse(
+            ics(
+                "BEGIN:VEVENT", "UID:a@x", "DTSTART:20261215T090000", "SUMMARY:A", "END:VEVENT",
+                "BEGIN:VEVENT", "DTSTART:20261216T090000", "SUMMARY:B", "END:VEVENT",
+            ),
+        ).events
+        assertEquals(listOf<String?>("a@x", null), events.map { it.uid })
+    }
 }

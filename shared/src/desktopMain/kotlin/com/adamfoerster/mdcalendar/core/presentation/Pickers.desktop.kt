@@ -35,14 +35,21 @@ actual fun rememberFolderPicker(onPicked: (PickedFolder) -> Unit): () -> Unit {
 }
 
 @Composable
-actual fun rememberIcsPicker(onPicked: (String?) -> Unit): () -> Unit {
+actual fun rememberIcsPicker(onPicked: (PickedIcs) -> Unit): () -> Unit {
     val current = rememberUpdatedState(onPicked)
     return {
         val chooser = chooser(JFileChooser.FILES_ONLY).apply {
             fileFilter = FileNameExtensionFilter("iCalendar (*.ics)", "ics")
         }
         if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-            current.value(runCatching { chooser.selectedFile.readText(Charsets.UTF_8) }.getOrNull())
+            val file: File = chooser.selectedFile
+            current.value(
+                PickedIcs(
+                    name = file.name,
+                    sizeBytes = runCatching { file.length() }.getOrNull(),
+                    text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull(),
+                ),
+            )
         }
     }
 }

@@ -97,18 +97,12 @@ sealed interface CalendarAction {
     data object DiscardChanges : CalendarAction
     data class DeleteEvent(val event: CalendarEvent) : CalendarAction
 
-    /** Texto do .ics escolhido, ou null se o arquivo não pôde ser lido. */
-    data class ImportIcs(val text: String?) : CalendarAction
     data class SetFolder(val treeUri: String, val label: String) : CalendarAction
     data object UseDefaultFolder : CalendarAction
 }
 
 /** Eventos pontuais; o texto vem do `Root`, que conhece o idioma (o ViewModel nunca lê `Strings`). */
 sealed interface CalendarUiEvent {
-    data class Imported(val count: Int) : CalendarUiEvent
-    data object AllAlreadyExist : CalendarUiEvent
-    data object NoEventsInFile : CalendarUiEvent
-    data object ReadFailed : CalendarUiEvent
     data object FolderChanged : CalendarUiEvent
     data object UsingDefaultFolder : CalendarUiEvent
     data object SaveFailed : CalendarUiEvent

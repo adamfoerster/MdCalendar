@@ -132,37 +132,6 @@ class CalendarViewModelTest {
     }
 
     @Test
-    fun `importing reports how many were imported`() = runTest {
-        val repo = FakeCalendarRepository().apply { importResult = 3 }
-        val vm = vm(repo)
-        vm.onAction(CalendarAction.ImportIcs("BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20261215T090000\nSUMMARY:A\nEND:VEVENT\nEND:VCALENDAR"))
-        assertEquals(CalendarUiEvent.Imported(3), vm.events.first())
-    }
-
-    @Test
-    fun `importing only duplicates says they already exist`() = runTest {
-        val vm = vm(FakeCalendarRepository())
-        vm.onAction(CalendarAction.ImportIcs("BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20261215T090000\nSUMMARY:A\nEND:VEVENT\nEND:VCALENDAR"))
-        assertEquals(CalendarUiEvent.AllAlreadyExist, vm.events.first())
-    }
-
-    @Test
-    fun `a file with no events is not sent to the repository`() = runTest {
-        val repo = FakeCalendarRepository()
-        val vm = vm(repo)
-        vm.onAction(CalendarAction.ImportIcs("BEGIN:VCALENDAR\nEND:VCALENDAR"))
-        assertEquals(CalendarUiEvent.NoEventsInFile, vm.events.first())
-        assertTrue(repo.imports.isEmpty())
-    }
-
-    @Test
-    fun `an unreadable file is reported`() = runTest {
-        val vm = vm()
-        vm.onAction(CalendarAction.ImportIcs(null))
-        assertEquals(CalendarUiEvent.ReadFailed, vm.events.first())
-    }
-
-    @Test
     fun `choosing a folder and going back to the default`() = runTest {
         val repo = FakeCalendarRepository()
         val vm = vm(repo)

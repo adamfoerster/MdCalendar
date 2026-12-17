@@ -4,12 +4,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** 1.5.0 is the newest entry: the new editor, plus the two fixes (double save, a failed write no longer loses the note). */
+/** The 1.5.0 entry: the new editor, plus the two fixes (double save, a failed write no longer loses the note). */
 class ReleaseNotes150Test {
     @Test
-    fun the_newest_entry_is_1_5_0_with_a_feature_and_two_fixes_in_every_language() {
-        val note = ReleaseNotes.all.first()
-        assertEquals("1.5.0", note.version)
+    fun the_1_5_0_entry_exists_with_a_feature_and_two_fixes_in_every_language() {
+        val note = ReleaseNotes.all.single { it.version == "1.5.0" }
         assertTrue(note.features.isNotEmpty(), "a feature note")
         assertTrue(note.fixes.size >= 2, "double save + the write-before-delete fix: ${note.fixes.size}")
         for (t in note.features + note.fixes) {

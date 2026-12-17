@@ -5,6 +5,7 @@ import com.adamfoerster.mdcalendar.core.domain.SystemCurrentTime
 import com.adamfoerster.mdcalendar.core.domain.SystemToday
 import com.adamfoerster.mdcalendar.core.domain.Today
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarViewModel
+import com.adamfoerster.mdcalendar.feature.importics.ImportViewModel
 import com.adamfoerster.mdcalendar.feature.onboarding.OnboardingViewModel
 import com.adamfoerster.mdcalendar.shell.AppViewModel
 import org.koin.core.module.Module
@@ -16,6 +17,7 @@ val sharedModule: Module = module {
     single<Today> { SystemToday }
     single<CurrentTime> { SystemCurrentTime }
     viewModel { CalendarViewModel(repository = get(), today = get(), currentTime = get()) }
+    viewModel { ImportViewModel(repository = get()) }
     viewModel { OnboardingViewModel(repository = get()) }
     viewModel { AppViewModel(settings = get(), systemLanguageTag = get<SystemLanguage>()::tag) }
 }

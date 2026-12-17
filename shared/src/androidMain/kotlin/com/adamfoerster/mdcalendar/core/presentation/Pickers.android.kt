@@ -1,5 +1,8 @@
 package com.adamfoerster.mdcalendar.core.presentation
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -21,16 +24,32 @@ actual fun rememberFolderPicker(onPicked: (PickedFolder) -> Unit): () -> Unit {
 }
 
 @Composable
-actual fun rememberIcsPicker(onPicked: (String?) -> Unit): () -> Unit {
+actual fun rememberIcsPicker(onPicked: (PickedIcs) -> Unit): () -> Unit {
     val context = LocalContext.current
     val current = rememberUpdatedState(onPicked)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val text = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }.getOrNull()
-            current.value(text)
+        if (uri != null) current.value(readIcs(context, uri))
+    }
+    return { launcher.launch(arrayOf("text/calendar", "application/ics", "text/*")) }
+}
+
+/** The name and size the provider reports (every call guarded), and the text read as UTF-8. */
+private fun readIcs(context: Context, uri: Uri): PickedIcs {
+    var name: String? = null
+    var size: Long? = null
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (nameColumn >= 0 && !cursor.isNull(nameColumn)) name = cursor.getString(nameColumn)
+                if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) size = cursor.getLong(sizeColumn)
+            }
         }
     }
-    return { launcher.launch(arrayOf("text/*")) }
+    val text = runCatching {
+        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+    }.getOrNull()
+    val fallback = runCatching { uri.lastPathSegment?.substringAfterLast('/') }.getOrNull()
+    return PickedIcs(name = name?.takeIf { it.isNotBlank() } ?: fallback.orEmpty(), sizeBytes = size, text = text)
 }

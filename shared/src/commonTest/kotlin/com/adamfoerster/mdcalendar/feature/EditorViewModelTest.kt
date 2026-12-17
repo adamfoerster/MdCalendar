@@ -54,7 +54,7 @@ class EditorViewModelTest {
 
     /** A marker that proves nothing else was emitted before it. */
     private suspend fun CalendarViewModel.nextEventAfterMarker(): CalendarUiEvent {
-        onAction(CalendarAction.ImportIcs(null))
+        onAction(CalendarAction.UseDefaultFolder)
         return events.first()
     }
 
@@ -246,7 +246,7 @@ class EditorViewModelTest {
         assertEquals("A2", s.openEvent?.title)
         assertEquals(LocalDate(2026, 12, 15), s.cursor)
         // No Created for an edit: the first thing that comes out is the marker.
-        assertEquals(CalendarUiEvent.ReadFailed, vm.nextEventAfterMarker())
+        assertEquals(CalendarUiEvent.UsingDefaultFolder, vm.nextEventAfterMarker())
     }
 
     @Test
@@ -329,7 +329,7 @@ class EditorViewModelTest {
         val vm = vm(repo)
         vm.act(CalendarAction.NewEvent, CalendarAction.EditorEdit(FormEdit.Title("T")), CalendarAction.SaveEditor)
         // Rethrown, so no SaveFailed: the next thing out is the marker.
-        assertEquals(CalendarUiEvent.ReadFailed, vm.nextEventAfterMarker())
+        assertEquals(CalendarUiEvent.UsingDefaultFolder, vm.nextEventAfterMarker())
     }
 
     // ---- AC12: refresh never crashes ----

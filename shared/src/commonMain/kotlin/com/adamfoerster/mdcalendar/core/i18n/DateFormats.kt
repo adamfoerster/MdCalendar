@@ -70,6 +70,10 @@ object DateFormats {
         return if (withYear) common.withYearPattern.fill("date" to range, "year" to to.year) else range
     }
 
+    /** "Jan 1, 2027" / "1 jan 2027": the short date with its year. */
+    fun shortDateWithYear(common: CommonStrings, date: LocalDate): String =
+        common.withYearPattern.fill("date" to shortDate(common, date), "year" to date.year)
+
     /** "Domingo, 13": the weekday and the day of the month. */
     fun weekdayDay(common: CommonStrings, date: LocalDate): String =
         common.weekdayDayPattern.fill("weekday" to common.weekdaysLong[date.dayOfWeek.isoDayNumber - 1], "day" to date.day)

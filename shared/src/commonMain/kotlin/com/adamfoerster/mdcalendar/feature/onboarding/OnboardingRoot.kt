@@ -20,7 +20,7 @@ fun OnboardingRoot(onFinished: () -> Unit, viewModel: OnboardingViewModel = koin
     val pickFolder = rememberFolderPicker { folder ->
         viewModel.onAction(OnboardingAction.FolderPicked(folder.uri, folder.label))
     }
-    val pickIcs = rememberIcsPicker { text -> viewModel.onAction(OnboardingAction.IcsPicked(text)) }
+    val pickIcs = rememberIcsPicker { viewModel.onAction(OnboardingAction.IcsPicked(it.text)) }
 
     PlatformBackHandler(
         enabled = state.step == 2 && state.import !is ImportStatus.Imported && state.import !is ImportStatus.Importing,
