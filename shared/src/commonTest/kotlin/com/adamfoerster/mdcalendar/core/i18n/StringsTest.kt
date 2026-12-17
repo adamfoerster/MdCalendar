@@ -71,8 +71,7 @@ class StringsTest {
             val t = s.shell
             listOf(
                 t.tabMonth, t.tabWeek, t.tabDay, t.tabSearch, t.viewsLabel, t.viewLabel, t.newEvent, t.importIcs,
-                t.settings, t.vault, t.defaultFolder, t.searchTitle, t.searchPlaceholder, t.comingSoonTitle,
-                t.searchComingSoonBody,
+                t.settings, t.vault, t.defaultFolder, t.searchPlaceholder,
             ).forEachIndexed { i, v -> assertTrue(v.isNotBlank(), "$lang shell string #$i is blank") }
         }
     }

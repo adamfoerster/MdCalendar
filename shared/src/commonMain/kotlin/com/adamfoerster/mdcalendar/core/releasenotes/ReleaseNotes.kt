@@ -32,6 +32,21 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.7.0",
+            features = listOf(
+                LocalizedText(
+                    "Search is here: find any event by title, place, note or calendar — accents and capital letters don't matter. Results are split into upcoming and past, and tapping one opens the event.",
+                    "A busca chegou: encontre qualquer evento pelo título, local, nota ou calendário — acentos e maiúsculas não importam. Os resultados vêm separados em próximos e anteriores, e um toque abre o evento.",
+                    "Llegó la búsqueda: encuentra cualquier evento por título, lugar, nota o calendario — los acentos y las mayúsculas no importan. Los resultados se dividen en próximos y anteriores, y un toque abre el evento.",
+                ),
+                LocalizedText(
+                    "On the computer, press / to search and use the arrow keys and Enter to open a result.",
+                    "No computador, aperte / para buscar e use as setas e Enter para abrir um resultado.",
+                    "En el ordenador, pulsa / para buscar y usa las flechas y Enter para abrir un resultado.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.6.0",
             features = listOf(
                 LocalizedText(

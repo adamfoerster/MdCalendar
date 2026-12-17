@@ -17,12 +17,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
 import com.adamfoerster.mdcalendar.core.domain.CurrentTime
+import com.adamfoerster.mdcalendar.core.domain.EventCategory
 import org.koin.compose.koinInject
 import com.adamfoerster.mdcalendar.core.i18n.strings
 import com.adamfoerster.mdcalendar.core.presentation.ObserveAsEvents
@@ -48,6 +50,11 @@ import com.adamfoerster.mdcalendar.feature.importics.ImportUiEvent
 import com.adamfoerster.mdcalendar.feature.importics.ImportViewModel
 import com.adamfoerster.mdcalendar.feature.importics.PhoneImportScreen
 import com.adamfoerster.mdcalendar.feature.importics.importUiMessage
+import com.adamfoerster.mdcalendar.feature.search.DesktopSearchPanel
+import com.adamfoerster.mdcalendar.feature.search.PhoneSearchScreen
+import com.adamfoerster.mdcalendar.feature.search.SearchAction
+import com.adamfoerster.mdcalendar.feature.search.SearchUiEvent
+import com.adamfoerster.mdcalendar.feature.search.SearchViewModel
 import com.adamfoerster.mdcalendar.feature.settings.SettingsDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -56,7 +63,7 @@ import org.koin.compose.viewmodel.koinViewModel
 private const val MINUTE_MILLIS = 60_000L
 
 /**
- * Holds the calendar ViewModel, the platform pickers and the snackbar; picks the phone or desktop shell
+ * Holds the calendar, import and search ViewModels, the platform pickers and the snackbar; picks the phone or desktop shell
  * from the window size and routes tabs, Settings and Back.
  */
 @Composable
@@ -65,9 +72,11 @@ fun AppShellRoot(
     onAppAction: (AppAction) -> Unit,
     viewModel: CalendarViewModel = koinViewModel(),
     importViewModel: ImportViewModel = koinViewModel(),
+    searchViewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val importState by importViewModel.state.collectAsStateWithLifecycle()
+    val searchState by searchViewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val t = strings.calendar
     val allStrings = strings
@@ -84,6 +93,13 @@ fun AppShellRoot(
         scope.launch { snackbarHostState.showSnackbar(message) }
     }
 
+    // Search filters what the calendar already loaded (it never reads the vault) and searches the calendar names of the language in use.
+    LaunchedEffect(state.events) { searchViewModel.onAction(SearchAction.SetEvents(state.events)) }
+    LaunchedEffect(allStrings) {
+        searchViewModel.onAction(SearchAction.SetCategoryNames(EventCategory.entries.associateWith { allStrings.category.of(it) }))
+    }
+    val focusManager = LocalFocusManager.current
+
     // Tick when the screen starts and then at every whole minute, while it is started. STARTED, not RESUMED:
     // on Compose desktop RESUMED means the window is focused, which would freeze the now-line when it is not.
     val currentTime = koinInject<CurrentTime>()
@@ -92,6 +108,7 @@ fun AppShellRoot(
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 viewModel.onAction(CalendarAction.Tick)
+                searchViewModel.onAction(SearchAction.Tick)
                 val t = currentTime()
                 delay(MINUTE_MILLIS - (t.second * 1000L + t.nanosecond / 1_000_000L))
             }
@@ -105,6 +122,17 @@ fun AppShellRoot(
 
     BoxWithConstraints {
         val form = formFactorFor(maxWidth.value.toInt(), maxHeight.value.toInt())
+        ObserveAsEvents(searchViewModel.events) { event ->
+            when (event) {
+                is SearchUiEvent.Open -> {
+                    // The keyboard goes down: the event page (phone) or the day view (desktop) takes over.
+                    focusManager.clearFocus()
+                    val route = routeSearchResult(form, event.event)
+                    route.app?.let(onAppAction)
+                    viewModel.onAction(route.calendar)
+                }
+            }
+        }
         AppShell(
             formFactor = form,
             nav = app.nav,
@@ -133,7 +161,19 @@ fun AppShellRoot(
                     CalendarBody(state, viewModel::onAction)
                 }
             },
-            searchContent = { SearchPlaceholder(form) },
+            searchContent = {
+                if (form == FormFactor.PHONE) {
+                    PhoneSearchScreen(searchState, searchViewModel::onAction, WindowInsets.navigationBars)
+                } else {
+                    DesktopSearchPanel(searchState, searchViewModel::onAction)
+                }
+            },
+            searchShortcutEnabled = acceptsSearchShortcut(
+                nav = app.nav,
+                editorOpen = state.editor != null,
+                importOpen = importState.session != null,
+                deleteAsked = state.pendingDelete != null,
+            ),
         )
 
         PlatformBackHandler(enabled = app.nav.canGoBack) { onAppAction(AppAction.Back) }

@@ -33,6 +33,7 @@ data class Strings(
     val onboarding: OnboardingStrings,
     val settings: SettingsStrings,
     val shell: ShellStrings,
+    val search: SearchStrings,
     val category: CategoryStrings,
 )
 
@@ -414,10 +415,28 @@ val EnglishStrings = Strings(
         settings = "Settings",
         vault = "Vault",
         defaultFolder = "App folder",
-        searchTitle = "Search events",
         searchPlaceholder = "Search events",
-        comingSoonTitle = "Coming soon",
-        searchComingSoonBody = "Searching your events arrives in a coming version.",
+    ),
+    search = SearchStrings(
+        placeholder = "Search events, places, notes",
+        clear = "Clear search",
+        filterLabel = "Filter by calendar",
+        all = "All",
+        resultsN = "{n} results in titles, places, notes and calendars",
+        resultsOne = "1 result in titles, places, notes and calendars",
+        upcoming = "Upcoming",
+        past = "Past",
+        notePrefix = "Note:",
+        placePrefix = "Place:",
+        tomorrow = "Tomorrow",
+        yesterday = "Yesterday",
+        emptyTitle = "Search your events",
+        emptyBody = "Type 2 or more letters to search.",
+        noResultsTitle = "No results",
+        noResultsBody = "Nothing matches “{query}”.",
+        hintNavigate = "navigate",
+        hintOpen = "open event",
+        hintClose = "close",
     ),
     category = CategoryStrings(
         label = "Category",
@@ -628,10 +647,28 @@ val PortugueseStrings = Strings(
         settings = "Configurações",
         vault = "Vault",
         defaultFolder = "Pasta do app",
-        searchTitle = "Buscar eventos",
         searchPlaceholder = "Buscar eventos",
-        comingSoonTitle = "Em breve",
-        searchComingSoonBody = "A busca de eventos chega numa próxima versão.",
+    ),
+    search = SearchStrings(
+        placeholder = "Buscar eventos, locais, notas",
+        clear = "Limpar busca",
+        filterLabel = "Filtrar por calendário",
+        all = "Todos",
+        resultsN = "{n} resultados em títulos, locais, notas e calendários",
+        resultsOne = "1 resultado em títulos, locais, notas e calendários",
+        upcoming = "Próximos",
+        past = "Anteriores",
+        notePrefix = "Nota:",
+        placePrefix = "Local:",
+        tomorrow = "Amanhã",
+        yesterday = "Ontem",
+        emptyTitle = "Busque seus eventos",
+        emptyBody = "Digite 2 ou mais letras para buscar.",
+        noResultsTitle = "Nenhum resultado",
+        noResultsBody = "Nada corresponde a “{query}”.",
+        hintNavigate = "navegar",
+        hintOpen = "abrir evento",
+        hintClose = "fechar",
     ),
     category = CategoryStrings(
         label = "Categoria",
@@ -842,10 +879,28 @@ val SpanishStrings = Strings(
         settings = "Ajustes",
         vault = "Vault",
         defaultFolder = "Carpeta de la app",
-        searchTitle = "Buscar eventos",
         searchPlaceholder = "Buscar eventos",
-        comingSoonTitle = "Próximamente",
-        searchComingSoonBody = "La búsqueda de eventos llega en una próxima versión.",
+    ),
+    search = SearchStrings(
+        placeholder = "Buscar eventos, lugares, notas",
+        clear = "Borrar búsqueda",
+        filterLabel = "Filtrar por calendario",
+        all = "Todos",
+        resultsN = "{n} resultados en títulos, lugares, notas y calendarios",
+        resultsOne = "1 resultado en títulos, lugares, notas y calendarios",
+        upcoming = "Próximos",
+        past = "Anteriores",
+        notePrefix = "Nota:",
+        placePrefix = "Lugar:",
+        tomorrow = "Mañana",
+        yesterday = "Ayer",
+        emptyTitle = "Busca tus eventos",
+        emptyBody = "Escribe 2 o más letras para buscar.",
+        noResultsTitle = "Sin resultados",
+        noResultsBody = "Nada coincide con “{query}”.",
+        hintNavigate = "navegar",
+        hintOpen = "abrir evento",
+        hintClose = "cerrar",
     ),
     category = CategoryStrings(
         label = "Categoría",
@@ -938,7 +993,7 @@ data class CategoryStrings(
     }
 }
 
-/** The app shell: phone tab bar, desktop sidebar/toolbar, search placeholder. */
+/** The app shell: phone tab bar, desktop sidebar/toolbar, search trigger. */
 data class ShellStrings(
     val tabMonth: String,
     val tabWeek: String,
@@ -953,8 +1008,38 @@ data class ShellStrings(
     val settings: String,
     val vault: String,
     val defaultFolder: String,
-    val searchTitle: String,
     val searchPlaceholder: String,
-    val comingSoonTitle: String,
-    val searchComingSoonBody: String,
+)
+
+/** Search (m8 / d7). `{n}` `{query}` */
+data class SearchStrings(
+    val placeholder: String,
+    /** Accessibility label of the clear (X) button. */
+    val clear: String,
+    /** Accessibility label of the calendar filter. */
+    val filterLabel: String,
+    /** The filter segment that shows every calendar. */
+    val all: String,
+    /** `{n}` */
+    val resultsN: String,
+    val resultsOne: String,
+    val upcoming: String,
+    val past: String,
+    /** Before the excerpt taken from the note. */
+    val notePrefix: String,
+    /** Before the excerpt taken from the place. */
+    val placePrefix: String,
+    val tomorrow: String,
+    val yesterday: String,
+    val emptyTitle: String,
+    val emptyBody: String,
+    val noResultsTitle: String,
+    /** `{query}` */
+    val noResultsBody: String,
+    /** Desktop footer: after the arrow keys. */
+    val hintNavigate: String,
+    /** Desktop footer: after Enter. */
+    val hintOpen: String,
+    /** Desktop footer: after Esc. */
+    val hintClose: String,
 )

@@ -77,7 +77,6 @@ object MdShellDimens {
     val iconLarge: Dp = 24.dp
     val searchModalWidth: Dp = 720.dp
     val searchModalTop: Dp = 72.dp
-    val searchModalBodyHeight: Dp = 240.dp
 }
 
 /** Fixed measurements of the Month screen (m2 phone / d2 desktop). */
@@ -238,4 +237,31 @@ object MdImportDimens {
     /** Radio rows keep a 44dp touch target on the phone and 36dp with a mouse. */
     val radioRowPhone: Dp = 44.dp
     val radioRowDesktop: Dp = 36.dp
+}
+
+/** Fixed measurements of the search screens (m8 phone / d7 desktop modal). */
+object MdSearchDimens {
+    val dateBlockWidth: Dp = 48.dp
+    val daySize: TextUnit = 24.sp
+    val dayLine: TextUnit = 26.sp
+    val phoneTitleSize: TextUnit = 15.sp
+    val phoneTitleLine: TextUnit = 22.sp
+    val phoneRowPadV: Dp = 10.dp
+    val desktopRowPadV: Dp = 10.dp
+    val desktopPadH: Dp = 20.dp
+    val rowMinHeight: Dp = 48.dp
+    val rowGap: Dp = 12.dp
+    val desktopFieldMinHeight: Dp = 52.dp
+    val desktopFieldTextSize: TextUnit = 18.sp
+    /** The phone filter row: 48dp outside, so the selected segment inside the border is 44dp. */
+    val phoneSegmentHeight: Dp = 48.dp
+    val desktopSegmentHeight: Dp = 32.dp
+    /** The space kept on each side of the modal when the window is narrow, and under it. */
+    val modalSideMargin: Dp = 24.dp
+    val modalBottomMargin: Dp = 24.dp
+    /** The most the empty and no-results states of the desktop modal grow. */
+    val desktopEmptyMaxHeight: Dp = 240.dp
+    val activeBar: Dp = 3.dp
+    val highlightUnderline: Dp = 2.dp
+    val hintGap: Dp = 20.dp
 }
