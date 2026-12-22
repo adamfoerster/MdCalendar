@@ -32,6 +32,16 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.7.1",
+            fixes = listOf(
+                LocalizedText(
+                    "On Android, the app could lose access to your folder and save events, including imported ones, in its own internal folder. Choose your folder again in Settings; access is now kept. Events saved in the internal folder are not moved: to see them, go back to the default folder in Settings.",
+                    "No Android, o app podia perder o acesso à sua pasta e salvar os eventos, inclusive os importados, na pasta interna dele. Escolha sua pasta de novo em Configurações; agora o acesso é mantido. Os eventos salvos na pasta interna não são movidos: para vê-los, volte à pasta padrão em Configurações.",
+                    "En Android, la app podía perder el acceso a tu carpeta y guardar los eventos, incluidos los importados, en su carpeta interna. Elige tu carpeta de nuevo en Ajustes; ahora el acceso se mantiene. Los eventos guardados en la carpeta interna no se mueven: para verlos, vuelve a la carpeta predeterminada en Ajustes.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.7.0",
             features = listOf(
                 LocalizedText(

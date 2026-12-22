@@ -32,6 +32,7 @@ MdCalendar/
 │       ├── androidMain/         AndroidCalendarRepository (SAF), SafHelpers, SharedPrefsAppSettings, `platformModule`
 │       ├── desktopMain/         DesktopCalendarRepository (java.io.File)
 │       ├── commonTest/          kotlin.test + coroutines-test
+│       ├── androidUnitTest/     Android-only unit tests (run by `testDebugUnitTest`)
 │       └── desktopTest/         Compose UI and screenshot tests
 ├── gradle.properties            `app.version` — the one place the version lives
 ├── gradle/libs.versions.toml    Version catalog
@@ -105,8 +106,9 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
   Date arithmetic helpers (`plusDays`, `plusMonths`, …) are in `core/domain/datetime/DateExt.kt`.
 - Files are created with a generic MIME type (`application/octet-stream`): with `text/markdown` some providers append a second
   `.md`. Notes written by 0.1.0 may end in `.md.md`; `idFromFile` accepts both.
-- The SAF tree permission is persisted in `SafHelpers.takePersistablePermission`; if the tree disappears the repository falls
-  back to the default folder.
+- The SAF tree permission is persisted in `SafHelpers.takePersistablePermission` (only READ|WRITE may be passed; anything else throws);
+  the stored folder label is shown only while its URI is in use (`activeLabel`), and if the tree disappears the repository clears the URI and
+  label and falls back to the default folder.
 - `.ics` import is previewed (`planIcsImport`, pure) and matched by the `uid` frontmatter key or by title + start. `RRULE`/`EXDATE` are ignored and `TZID` times are read as device-local (backlog G7).
 - The Compose UI lives in `shared/commonMain`; platform differences are `expect`/`actual` (`rememberFolderPicker`, `rememberIcsPicker`)
   or per-target implementations of the ports (`AndroidCalendarRepository` over SAF, `DesktopCalendarRepository` over `java.io.File`).

@@ -5,6 +5,11 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-22
+
+### Fixed
+- Android: access to the chosen folder is now kept after the app closes or the phone restarts (the persistable permission request used an invalid flag and always failed). Events, including `.ics` imports, were going to the app's private folder. When the chosen folder is unavailable, the app no longer shows its name as the active folder.
+
 ## [1.7.0] - 2026-12-17
 
 ### Added

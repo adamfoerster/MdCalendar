@@ -36,7 +36,7 @@ class AndroidCalendarRepository(
         get() = prefs.getString("folderLabel", null)
         set(value) = prefs.edit().putString("folderLabel", value).apply()
 
-    override suspend fun activeFolderLabel(): String? = withContext(io) { folderLabel }
+    override suspend fun activeFolderLabel(): String? = withContext(io) { activeLabel(treeUri, folderLabel) }
 
     override suspend fun setFolder(treeUri: String?, label: String?): Unit = withContext(io) {
         this@AndroidCalendarRepository.treeUri = treeUri
@@ -52,6 +52,7 @@ class AndroidCalendarRepository(
             else {
                 // permissão/árvore sumiu → cai no padrão
                 treeUri = null
+                folderLabel = null
                 Pair(ensureDefaultFolder(), false)
             }
         } else {
@@ -70,7 +71,10 @@ class AndroidCalendarRepository(
         val uri = treeUri
         if (uri != null) {
             val tree = DocumentFile.fromTreeUri(context, Uri.parse(uri))
-            if (tree == null || !tree.exists()) treeUri = null
+            if (tree == null || !tree.exists()) {
+                treeUri = null
+                folderLabel = null
+            }
         } else {
             ensureDefaultFolder()
         }

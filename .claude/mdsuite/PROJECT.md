@@ -5,7 +5,7 @@
 | App name | MdCalendar |
 | Package | `com.adamfoerster.mdcalendar` (application id too) |
 | Modules | `:shared` (domain, data, i18n, ViewModels, Compose UI; `android` + `desktop` targets), `:androidApp` (Activity + Koin start-up), `:desktopApp` (Windows window + MSI). No `iosApp/` yet (see backlog) |
-| Source sets | `shared/src/commonMain`, `androidMain`, `commonTest` (runs as Android host unit tests) |
+| Source sets | `shared/src/commonMain`, `androidMain`, `commonTest` (runs as Android host unit tests), `androidUnitTest` |
 | Tests (fast) | `./gradlew :shared:testDebugUnitTest` |
 | **Gate** | `./gradlew verify` = `verifyVersion` (`app.version` = newest CHANGELOG heading = newest `ReleaseNotes` entry) + `verifySigning` + `:shared:testDebugUnitTest` + `:androidApp:assembleDebug` |
 | iOS checks | none — there is no iOS target yet |
