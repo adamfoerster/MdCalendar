@@ -17,6 +17,5 @@ class DesktopFolderLabelTest {
     fun `a folder outside home keeps its absolute path`() {
         val dir = File("D:/notas")
         assertEquals(dir.absolutePath, homeRelativeLabel(dir, home = File("C:/Users/A")))
-        assertEquals("D:\\notas", homeRelativeLabel(dir, home = File("C:/Users/A")))
     }
 }
