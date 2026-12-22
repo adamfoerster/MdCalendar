@@ -173,6 +173,7 @@ fun AppShellRoot(
                 editorOpen = state.editor != null,
                 importOpen = importState.session != null,
                 deleteAsked = state.pendingDelete != null,
+                editAsked = state.pendingEdit != null,
             ),
         )
 

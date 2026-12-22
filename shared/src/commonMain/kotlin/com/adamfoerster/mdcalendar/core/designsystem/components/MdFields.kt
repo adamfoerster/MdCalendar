@@ -208,7 +208,7 @@ fun MdDateField(
 }
 
 /** One choice of an [MdSelectField]: its name and the colour of its swatch. */
-data class MdSelectOption(val text: String, val swatch: Color)
+data class MdSelectOption(val text: String, val swatch: Color? = null)
 
 /** A select that opens its list right under the field (in the layout, so it also renders offscreen); each row is 44dp high. */
 @Composable
@@ -226,7 +226,7 @@ fun MdSelectField(
     val current = options[selectedIndex]
     MdFieldFrame(label, modifier) {
         MdInputBox(focused = open, onClick = { open = !open }, role = Role.DropdownList) {
-            Swatch(current.swatch)
+            current.swatch?.let { Swatch(it) }
             Text(current.text, style = MdTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
             Icon(MdIcons.ChevronDown, contentDescription = null, tint = c.textMuted, modifier = Modifier.size(MdShellDimens.icon))
         }
@@ -251,7 +251,7 @@ fun MdSelectField(
                         horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s2),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Swatch(option.swatch)
+                        option.swatch?.let { Swatch(it) }
                         Text(option.text, style = MdTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
                         if (picked) {
                             Icon(MdIcons.Check, contentDescription = null, tint = c.text, modifier = Modifier.size(MdShellDimens.icon))

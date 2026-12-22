@@ -57,6 +57,7 @@ fun PhoneEventScreen(
     insets: WindowInsets = WindowInsets.systemBars,
 ) {
     val event = state.openEvent ?: return
+    val note = state.openNote ?: event
     val c = MdTheme.colors
     Column(
         modifier = Modifier
@@ -89,7 +90,7 @@ fun PhoneEventScreen(
             Spacer(Modifier.height(MdDayDimens.eventTitleGap))
             Text(event.title, style = MdTheme.type.h1, color = c.text)
             Spacer(Modifier.height(MdTheme.spacing.s4))
-            EventDetails(event)
+            EventDetails(event, note)
             Spacer(Modifier.height(MdTheme.spacing.s4))
         }
         EventFooter(
@@ -111,7 +112,7 @@ fun PhoneEventScreen(
 
 /** d4: the side panel of the desktop Day, with the open event, a Close button, and Delete / Edit. */
 @Composable
-fun EventPanel(event: CalendarEvent, onAction: (CalendarAction) -> Unit) {
+fun EventPanel(event: CalendarEvent, onAction: (CalendarAction) -> Unit, note: CalendarEvent = event) {
     val c = MdTheme.colors
     Column(
         modifier = Modifier
@@ -140,7 +141,7 @@ fun EventPanel(event: CalendarEvent, onAction: (CalendarAction) -> Unit) {
             Spacer(Modifier.height(MdDayDimens.eventTitleGap))
             Text(event.title, style = MdTheme.type.h2, color = c.text)
             Spacer(Modifier.height(MdTheme.spacing.s4))
-            EventDetails(event)
+            EventDetails(event, note)
             Spacer(Modifier.height(MdTheme.spacing.s4))
         }
         EventFooter(
@@ -193,12 +194,16 @@ private fun EventCategoryChip(event: CalendarEvent) {
 
 /** The rows under the title, shared by the phone page and the desktop panel: when, where, description and the note's file. */
 @Composable
-private fun EventDetails(event: CalendarEvent) {
+private fun EventDetails(event: CalendarEvent, note: CalendarEvent) {
     val c = MdTheme.colors
     val (dateLine, timeLine) = eventWhen(event, strings)
     DetailRow(MdIcons.Clock) {
         Text(dateLine, style = MdTheme.type.body, fontWeight = FontWeight.Medium, color = c.text)
         Text(timeLine, style = MdTheme.type.bodySm.copy(fontFeatureSettings = "tnum"), color = c.textMuted)
+    }
+    val repeat = repeatSummary(event, strings)
+    if (repeat.isNotEmpty()) {
+        DetailRow(MdIcons.Repeat) { Text(repeat, style = MdTheme.type.body, color = c.text) }
     }
     event.location?.takeIf { it.isNotBlank() }?.let { location ->
         DetailRow(MdIcons.Pin) { Text(location, style = MdTheme.type.body, color = c.text) }
@@ -209,12 +214,12 @@ private fun EventDetails(event: CalendarEvent) {
     DetailRow(MdIcons.File) {
         Text(strings.event.fileInVault, style = MdTheme.type.caption, color = c.textMuted)
         Text(
-            eventFileName(event),
+            eventFileName(note),
             style = MdTheme.type.mono.copy(fontSize = MdDayDimens.fileNameSize, lineHeight = MdDayDimens.fileNameLine),
             color = c.textMuted,
         )
         Spacer(Modifier.height(MdTheme.spacing.s2))
-        MdCodeBox(eventFrontmatter(event).joinToString("\n"))
+        MdCodeBox(eventFrontmatter(note).joinToString("\n"))
     }
 }
 
@@ -238,6 +243,17 @@ private fun DetailRow(icon: ImageVector, content: @Composable () -> Unit) {
 @Composable
 fun DeleteConfirm(state: CalendarState, onAction: (CalendarAction) -> Unit) {
     val event = state.pendingDelete ?: return
+    if (event.recurrence != null) {
+        ScopeDialog(
+            title = strings.repeat.deleteScopeTitle,
+            body = strings.repeat.deleteScopeBody.fill("title" to event.title),
+            offersFollowing = state.offersFollowing(event),
+            variant = MdButtonVariant.Destructive,
+            onPick = { onAction(CalendarAction.DeleteEvent(event, it)) },
+            onDismiss = { onAction(CalendarAction.DismissDelete) },
+        )
+        return
+    }
     val c = MdTheme.colors
     val t = strings.event
     AlertDialog(

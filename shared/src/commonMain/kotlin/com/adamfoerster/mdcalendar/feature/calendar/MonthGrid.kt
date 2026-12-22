@@ -3,6 +3,8 @@ package com.adamfoerster.mdcalendar.feature.calendar
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.EventCategory
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
+import com.adamfoerster.mdcalendar.core.domain.expand
+import com.adamfoerster.mdcalendar.core.domain.lastDate
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -28,25 +30,18 @@ fun weekdayOrder(first: DayOfWeek): List<DayOfWeek> {
     return all.drop(start) + all.take(start)
 }
 
-/** The last date an event occupies. The domain `end` is exclusive, so an end at exactly 00:00 belongs to the day before. */
-private fun lastDateOf(e: CalendarEvent): LocalDate = when {
-    e.end <= e.start -> e.start.date
-    e.end.time == LocalTime(0, 0) -> e.end.date.plusDays(-1)
-    else -> e.end.date
-}
-
 private val dayOrder = compareBy<CalendarEvent>({ !it.allDay }, { it.start }, { it.title })
 
 /** The events on [date] (exclusive end): all-day first, then by start, then by title. */
 fun eventsOn(date: LocalDate, events: List<CalendarEvent>): List<CalendarEvent> =
-    events.filter { e -> date >= e.start.date && date <= lastDateOf(e) }.sortedWith(dayOrder)
+    expand(events, date, date).filter { e -> date >= e.start.date && date <= e.lastDate() }.sortedWith(dayOrder)
 
 /** Groups events by day, honouring the exclusive end and events that span several days. */
 fun eventsByDay(events: List<CalendarEvent>): Map<LocalDate, List<CalendarEvent>> {
     val map = mutableMapOf<LocalDate, MutableList<CalendarEvent>>()
     for (e in events) {
         var d = e.start.date
-        val last = lastDateOf(e)
+        val last = e.lastDate()
         while (d <= last) {
             map.getOrPut(d) { mutableListOf() } += e
             d = d.plusDays(1)
@@ -71,7 +66,7 @@ fun buildMonthGrid(
     }
     val rows = (offset + daysInMonth + 6) / 7
     val start = first.plusDays(-offset)
-    val byDay = eventsByDay(events)
+    val byDay = eventsByDay(expand(events, start, start.plusDays(rows * 7 - 1)))
     val weeks = (0 until rows).map { w ->
         (0 until 7).map { d ->
             val date = start.plusDays(w * 7 + d)

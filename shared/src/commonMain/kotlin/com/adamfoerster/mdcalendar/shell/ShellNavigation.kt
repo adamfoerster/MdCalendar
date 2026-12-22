@@ -57,5 +57,10 @@ fun isSearchShortcut(char: Char?, ctrl: Boolean, alt: Boolean, meta: Boolean): B
     char == '/' && !meta && ctrl == alt
 
 /** The shortcut works only while nothing else has the keyboard: no search, settings, editor, import or delete question. */
-fun acceptsSearchShortcut(nav: ShellNav, editorOpen: Boolean, importOpen: Boolean, deleteAsked: Boolean): Boolean =
-    !nav.searchOpen && nav.overlay == null && !editorOpen && !importOpen && !deleteAsked
+fun acceptsSearchShortcut(
+    nav: ShellNav,
+    editorOpen: Boolean,
+    importOpen: Boolean,
+    deleteAsked: Boolean,
+    editAsked: Boolean = false,
+): Boolean = !nav.searchOpen && nav.overlay == null && !editorOpen && !importOpen && !deleteAsked && !editAsked

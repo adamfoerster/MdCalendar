@@ -76,6 +76,7 @@ import com.adamfoerster.mdcalendar.core.domain.datetime.plusMonths
 import com.adamfoerster.mdcalendar.core.i18n.DateFormats
 import com.adamfoerster.mdcalendar.core.i18n.strings
 import com.adamfoerster.mdcalendar.core.presentation.categoryColors
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 
@@ -143,7 +144,7 @@ private fun PhoneEditorPage(
                     .padding(start = MdTheme.spacing.s4, end = MdTheme.spacing.s4, top = MdEditorDimens.phoneBodyPadTop),
                 verticalArrangement = Arrangement.spacedBy(MdEditorDimens.phoneFieldGap),
             ) {
-                EditorFields(editor, onAction, compact = true)
+                EditorFields(editor, state.firstDayOfWeek, onAction, compact = true)
                 Spacer(Modifier.height(MdTheme.spacing.s2))
             }
             Row(
@@ -203,7 +204,7 @@ fun DesktopEditorModal(state: CalendarState, onAction: (CalendarAction) -> Unit)
             onDismiss = { onAction(CalendarAction.EditorBack) },
             modifier = Modifier.width(MdEditorDimens.modalWidth),
             top = MdEditorDimens.modalTop,
-            eyebrow = if (editor.isNew) null else eventFileName(editor.original),
+            eyebrow = if (editor.isNew) null else eventFileName(editor.series ?: editor.original),
             scrollBody = true,
             bodyGap = MdEditorDimens.desktopFieldGap,
             footer = {
@@ -211,7 +212,7 @@ fun DesktopEditorModal(state: CalendarState, onAction: (CalendarAction) -> Unit)
                     if (!editor.isNew) {
                         MdButton(
                             text = t.deleteEvent,
-                            onClick = { onAction(CalendarAction.AskDelete(editor.original)) },
+                            onClick = { onAction(CalendarAction.AskDelete(editor.deleteTarget)) },
                             variant = MdButtonVariant.Destructive,
                         )
                     }
@@ -231,7 +232,7 @@ fun DesktopEditorModal(state: CalendarState, onAction: (CalendarAction) -> Unit)
                 }
             },
         ) {
-            EditorFields(editor, onAction, compact = false)
+            EditorFields(editor, state.firstDayOfWeek, onAction, compact = false)
         }
         if (editor.picker != null) {
             EditorDatePicker(state, editor, onAction, cell = MdEditorDimens.pickerCellDesktop, panel = Modifier.width(MdEditorDimens.pickerDesktopWidth))
@@ -244,7 +245,12 @@ fun DesktopEditorModal(state: CalendarState, onAction: (CalendarAction) -> Unit)
  * [compact] is the phone: the dates and times in two rows and the calendar above the location.
  */
 @Composable
-private fun EditorFields(editor: EditorState, onAction: (CalendarAction) -> Unit, compact: Boolean) {
+private fun EditorFields(
+    editor: EditorState,
+    firstDayOfWeek: DayOfWeek,
+    onAction: (CalendarAction) -> Unit,
+    compact: Boolean,
+) {
     val t = strings.editor
     val form = editor.form
     val errors = editor.errors
@@ -342,6 +348,7 @@ private fun EditorFields(editor: EditorState, onAction: (CalendarAction) -> Unit
             location(Modifier.weight(1f))
         }
     }
+    RepeatFields(editor, firstDayOfWeek, onAction)
     MdTextField(
         value = form.description,
         onValueChange = { edit(FormEdit.Description(it)) },
@@ -382,7 +389,11 @@ private fun EditorDatePicker(state: CalendarState, editor: EditorState, onAction
     val field = editor.picker ?: return
     val c = MdTheme.colors
     val common = strings.common
-    val selected = if (field == DateField.START) editor.form.startDate else editor.form.endDate
+    val selected = when (field) {
+        DateField.START -> editor.form.startDate
+        DateField.END -> editor.form.endDate
+        DateField.UNTIL -> editor.form.until
+    }
     var month by remember(field) { mutableStateOf(LocalDate(selected.year, selected.monthNumber, 1)) }
     val grid = buildMonthGrid(month, state.today, selected, state.firstDayOfWeek, emptyList())
     val shape = RoundedCornerShape(MdTheme.radii.md)

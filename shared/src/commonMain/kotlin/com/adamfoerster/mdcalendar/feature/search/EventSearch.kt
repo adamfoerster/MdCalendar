@@ -2,6 +2,7 @@ package com.adamfoerster.mdcalendar.feature.search
 
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.EventCategory
+import com.adamfoerster.mdcalendar.core.domain.nearestOccurrence
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
@@ -74,7 +75,9 @@ fun searchEvents(
     now: LocalDateTime,
 ): SearchResults {
     if (terms.isEmpty()) return SearchResults(today = now.date)
-    val hits = events.mapNotNull { event ->
+    // One row per series: its next date that has not ended, else its last one.
+    val rows = events.mapNotNull { if (it.recurrence != null && it.occurrence == null) nearestOccurrence(it, now) else it }
+    val hits = rows.mapNotNull { event ->
         val title = foldForSearch(event.title)
         val place = event.location?.let(::foldForSearch)
         val note = event.description?.let(::foldForSearch)

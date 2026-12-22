@@ -57,6 +57,11 @@ MdCalendar/
 - **Vault format 2** (1.0.0): a note is YAML frontmatter (`start`, `end`, `allDay`, `location`, `category`, and `uid` on imported notes) + `# Title` + description.
   Unknown keys are preserved verbatim (`CalendarEvent.extraFrontmatter`). The `- Início:` bullet format is legacy, read-only.
 - Event files are matched to events by **id** (`idFromFile`), never by `endsWith`.
+- **Vault layout** (`VaultLayout`): a note lives in the month of its start (`202612/`), a series (`rrule`) in `recurring/`.
+  Only those folders are read, one level deep; the root is not. An id used in several folders stays with the first folder in
+  name order (the others are `<folder>-<id>`), and saving such a note gives it a new id.
+- **Recurrence:** occurrences are computed for display (`core/domain/Occurrences.kt`) and never saved; a copy with
+  `occurrence != null` is rejected by `saveEvent`. Changes to a series go through `SeriesEdits`.
 
 ## Commits
 
@@ -107,7 +112,8 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
   `.md`. Notes written by 0.1.0 may end in `.md.md`; `idFromFile` accepts both.
 - The SAF tree permission is persisted in `SafHelpers.takePersistablePermission`; if the tree disappears the repository falls
   back to the default folder.
-- `.ics` import is previewed (`planIcsImport`, pure) and matched by the `uid` frontmatter key or by title + start. `RRULE`/`EXDATE` are ignored and `TZID` times are read as device-local (backlog G7).
+- `.ics` import is previewed (`planIcsImport`, pure) and matched by the `uid` frontmatter key or by title + start. `RRULE`, `EXDATE` and `RECURRENCE-ID` are read;
+  `RDATE` is ignored, rules the app cannot expand are only kept in the note, and `TZID` times are read as device-local (backlog G7).
 - The Compose UI lives in `shared/commonMain`; platform differences are `expect`/`actual` (`rememberFolderPicker`, `rememberIcsPicker`)
   or per-target implementations of the ports (`AndroidCalendarRepository` over SAF, `DesktopCalendarRepository` over `java.io.File`).
   iOS does not exist yet.

@@ -2,6 +2,7 @@ package com.adamfoerster.mdcalendar.core.data.storage
 
 import com.adamfoerster.mdcalendar.core.data.markdown.IcsImporter
 import com.adamfoerster.mdcalendar.core.data.markdown.MarkdownCodec
+import com.adamfoerster.mdcalendar.core.data.markdown.VaultLayout
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.CalendarRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -41,32 +42,62 @@ class DesktopCalendarRepository(
         return defaultDir.also { it.mkdirs() }
     }
 
-    private fun mdFiles(): List<File> =
-        folder().listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".md") }
+    /** A note in one of the event folders, with the event id resolved across folders. */
+    private class Note(val file: File, val folder: String, val id: String)
+
+    /** Every note in the month folders and `recurring`, one level deep; the root and other folders are not read. */
+    private fun notes(): List<Note> {
+        val files = folder().listFiles().orEmpty()
+            .filter { VaultLayout.isEventFolder(it.name) && it.isDirectory }
+            .flatMap { dir ->
+                dir.listFiles().orEmpty().filter { it.name.endsWith(".md") && it.isFile }.map { dir.name to it }
+            }
+            .sortedWith(compareBy({ it.first }, { it.second.name }))
+        val ids = VaultLayout.resolveIds(files.map { it.first to it.second.name })
+        return files.mapIndexed { i, (folder, file) -> Note(file, folder, ids[i]) }
+    }
 
     override suspend fun listEvents(): List<CalendarEvent> = withContext(io) {
-        mdFiles().mapNotNull { file ->
-            runCatching { MarkdownCodec.decode(file.name, file.readText(Charsets.UTF_8)) }.getOrNull()
+        notes().mapNotNull { note ->
+            runCatching { MarkdownCodec.decode(note.file.name, note.file.readText(Charsets.UTF_8))?.copy(id = note.id) }.getOrNull()
         }.sortedBy { it.start }
     }
 
+    /** The existing folder of that name, ignoring case (on macOS `Recurring` and `recurring` are one), or a new one. */
+    private fun eventFolder(name: String): File {
+        val root = folder()
+        val dir = root.listFiles().orEmpty().firstOrNull { it.name.equals(name, ignoreCase = true) && it.isDirectory }
+            ?: File(root, name).also { it.mkdirs() }
+        check(dir.isDirectory) { "Could not create the folder $name" }
+        return dir
+    }
+
     /**
-     * Writes the new note first and only then removes the old file(s) of the same id (the title or the date may have
-     * changed, and the file name carries both). A failed write therefore never costs the note that was already there.
+     * Writes the new note first and only then removes the old file(s) of the same id (the title, the date or the folder may
+     * have changed). A failed write therefore never costs the note that was already there.
      */
     override suspend fun saveEvent(event: CalendarEvent): CalendarEvent = withContext(io) {
-        val ev = event.copy(id = event.id.ifBlank { CalendarEvent.newId() })
+        require(event.occurrence == null) { "An occurrence of a series is not a note" }
+        var ev = event.copy(id = event.id.ifBlank { CalendarEvent.newId() })
         if (!ev.isValid()) return@withContext ev
-        val dir = folder()
-        val old = filesWithId(ev.id)
-        val desired = MarkdownCodec.fileNameFor(ev)
-        // A note that keeps its name is replaced in place; any other name must be free.
-        val fileName = if (old.any { it.name == desired }) desired else uniqueFileName(dir, desired)
-        writeReplacing(File(dir, fileName), MarkdownCodec.encode(ev))
-        for (file in old) {
-            if (file.name != fileName) runCatching { file.delete() }
+        val notes = notes()
+        val old = notes.filter { it.id == ev.id }
+        // A file name shared with another folder cannot stay this note's identity.
+        val shared = old.any { mine ->
+            val raw = MarkdownCodec.idFromFile(mine.file.name)
+            notes.any { it.folder != mine.folder && MarkdownCodec.idFromFile(it.file.name) == raw }
         }
-        ev.copy(id = MarkdownCodec.idFromFile(fileName))
+        if (shared) ev = ev.copy(id = CalendarEvent.newId())
+        val dir = eventFolder(VaultLayout.folderFor(ev))
+        val desired = MarkdownCodec.fileNameFor(ev)
+        // A note that keeps its folder and name is replaced in place; any other name must be free.
+        val keeps = old.any { it.folder == dir.name && it.file.name == desired }
+        val target = File(dir, if (keeps) desired else uniqueFileName(dir, desired))
+        writeReplacing(target, MarkdownCodec.encode(ev))
+        for (note in old) {
+            if (note.folder != dir.name || note.file.name != target.name) runCatching { note.file.delete() }
+        }
+        ev.copy(id = MarkdownCodec.idFromFile(target.name))
     }
 
     /** The text goes to a temporary file first and is then moved over [target], so [target] is never half written. */
@@ -84,8 +115,6 @@ class DesktopCalendarRepository(
         }
     }
 
-    private fun filesWithId(id: String): List<File> = mdFiles().filter { MarkdownCodec.idFromFile(it.name) == id }
-
     private companion object {
         // Not ending in ".md", so a leftover is never read as a note.
         const val TEMP_PREFIX = ".mdcalendar-"
@@ -102,7 +131,7 @@ class DesktopCalendarRepository(
     }
 
     override suspend fun deleteEvent(event: CalendarEvent): Unit = withContext(io) {
-        for (file in filesWithId(event.id)) runCatching { file.delete() }
+        for (note in notes().filter { it.id == event.id }) runCatching { note.file.delete() }
     }
 
     override suspend fun importIcs(text: String): Int = withContext(io) {

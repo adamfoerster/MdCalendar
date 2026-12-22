@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.CalendarRepository
 import com.adamfoerster.mdcalendar.core.domain.CurrentTime
+import com.adamfoerster.mdcalendar.core.domain.EditScope
+import com.adamfoerster.mdcalendar.core.domain.SeriesEdits
+import com.adamfoerster.mdcalendar.core.domain.firstDate
+import com.adamfoerster.mdcalendar.core.domain.occurrenceOn
 import com.adamfoerster.mdcalendar.core.domain.Today
 import com.adamfoerster.mdcalendar.core.domain.datetime.minusMonths
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
@@ -60,9 +64,9 @@ class CalendarViewModel(
             is CalendarAction.OpenEvent -> _state.update {
                 val day = action.day
                 if (day == null) {
-                    it.copy(openEventId = action.event.id)
+                    it.copy(openEventId = action.event.id, openOccurrence = action.event.occurrence)
                 } else {
-                    it.copy(openEventId = action.event.id, selectedDay = day, cursor = day, viewMode = ViewMode.DAY)
+                    it.copy(openEventId = action.event.id, openOccurrence = action.event.occurrence, selectedDay = day, cursor = day, viewMode = ViewMode.DAY)
                 }
             }
             CalendarAction.CloseEvent -> _state.update { it.copy(openEventId = null) }
@@ -81,7 +85,8 @@ class CalendarViewModel(
                     ),
                 )
             }
-            is CalendarAction.EditEvent -> _state.update { it.copy(editor = editorFor(action.event)) }
+            is CalendarAction.EditEvent -> edit(action.event, action.scope)
+            CalendarAction.DismissEdit -> _state.update { it.copy(pendingEdit = null) }
             is CalendarAction.EditorEdit -> editForm(action.edit)
             is CalendarAction.OpenDatePicker -> updateEditor { it.copy(picker = action.field) }
             is CalendarAction.PickDate -> pickDate(action.date)
@@ -91,7 +96,7 @@ class CalendarViewModel(
             CalendarAction.EditorBack -> editorBack()
             CalendarAction.KeepEditing -> updateEditor { it.copy(confirmDiscard = false) }
             CalendarAction.DiscardChanges -> _state.update { it.copy(editor = null) }
-            is CalendarAction.DeleteEvent -> delete(action.event)
+            is CalendarAction.DeleteEvent -> delete(action.event, action.scope)
             is CalendarAction.SetFolder -> changeFolder(action.treeUri, action.label, CalendarUiEvent.FolderChanged)
             CalendarAction.UseDefaultFolder -> changeFolder(null, null, CalendarUiEvent.UsingDefaultFolder)
         }
@@ -110,7 +115,12 @@ class CalendarViewModel(
                 val label = repository.activeFolderLabel()
                 _state.update { s ->
                     // An open event that was deleted or renamed outside the app is gone.
-                    val open = s.openEventId?.takeIf { id -> events.any { it.id == id } }
+                    // So is an open date its series no longer has.
+                    val date = s.openOccurrence
+                    val open = s.openEventId?.takeIf { id ->
+                        val note = events.firstOrNull { it.id == id }
+                        note != null && (date == null || note.recurrence == null || occurrenceOn(note, date) != null)
+                    }
                     s.copy(events = events, folderLabel = label, openEventId = open)
                 }
             } catch (e: CancellationException) {
@@ -122,6 +132,32 @@ class CalendarViewModel(
     }
 
     private fun editorFor(event: CalendarEvent) = EditorState(original = event, form = EventForm.from(event))
+
+    /** A series asks what to change first; [scope] is the answer. */
+    private fun edit(event: CalendarEvent, scope: EditScope?) {
+        _state.update { s ->
+            val note = s.events.firstOrNull { it.id == event.id } ?: event.copy(occurrence = null)
+            if (note.recurrence == null) return@update s.copy(editor = editorFor(event), pendingEdit = null)
+            if (scope == null) return@update s.copy(pendingEdit = event)
+            val date = event.occurrence ?: firstDate(note)
+            val applied = if (scope == EditScope.FOLLOWING && date != null && !SeriesEdits.hasEarlierOccurrence(note, date)) {
+                EditScope.ALL
+            } else {
+                scope
+            }
+            val picked = date?.let { occurrenceOn(note, it) }
+            val original = when (applied) {
+                // One date, or from one date on, needs a date the series really has.
+                EditScope.THIS -> picked?.copy(recurrence = null, exDates = emptySet())
+                EditScope.FOLLOWING -> picked
+                EditScope.ALL -> note
+            } ?: return@update s.copy(pendingEdit = null)
+            s.copy(
+                pendingEdit = null,
+                editor = editorFor(original).copy(scope = applied, series = note, occurrence = picked),
+            )
+        }
+    }
 
     private fun updateEditor(change: (EditorState) -> EditorState) {
         _state.update { s -> s.editor?.let { s.copy(editor = change(it)) } ?: s }
@@ -139,6 +175,7 @@ class CalendarViewModel(
         val edit = when (editor.picker) {
             DateField.START -> FormEdit.StartDate(date)
             DateField.END -> FormEdit.EndDate(date)
+            DateField.UNTIL -> FormEdit.Until(date)
             null -> return@updateEditor editor
         }
         applyEdit(editor, edit).copy(picker = null)
@@ -170,17 +207,29 @@ class CalendarViewModel(
             return
         }
         updateEditor { it.copy(errors = emptySet(), saving = true) }
-        save(toEvent(editor.original, editor.form), isNew = editor.isNew)
+        save(toEvent(editor.original, editor.form), editor)
     }
 
-    private fun save(event: CalendarEvent, isNew: Boolean) {
+    private fun save(event: CalendarEvent, editor: EditorState) {
+        val isNew = editor.isNew
         viewModelScope.launch {
             try {
-                val saved = repository.saveEvent(event)
+                val series = editor.series
+                val date = editor.occurrence?.occurrence
+                // Without its rule date, "this" or "following" must fail: saving [event] would overwrite the series.
+                val saved = when (editor.scope) {
+                    EditScope.THIS -> SeriesEdits.detach(repository, checkNotNull(series), checkNotNull(date), event)
+                    EditScope.FOLLOWING -> SeriesEdits.split(repository, checkNotNull(series), checkNotNull(date), event)
+                    EditScope.ALL, null -> repository.saveEvent(event)
+                }
                 _state.update { s ->
                     // The open event follows the id the repository gave it (the file may have been renamed).
-                    val open = if (s.openEventId == event.id) saved.id else s.openEventId
-                    val closed = s.copy(editor = null, openEventId = open)
+                    val wasOpen = s.openEventId == event.id
+                    val open = if (wasOpen) saved.id else s.openEventId
+                    val day = s.openOccurrence?.takeIf { day ->
+                        if (editor.scope == EditScope.ALL) occurrenceOn(saved, day) != null else editor.scope == null
+                    }
+                    val closed = s.copy(editor = null, openEventId = open, openOccurrence = if (wasOpen) day else s.openOccurrence)
                     // A new event shows its own day, in the view the user is in.
                     if (isNew) closed.copy(cursor = saved.start.date, selectedDay = saved.start.date) else closed
                 }
@@ -195,10 +244,17 @@ class CalendarViewModel(
         }
     }
 
-    private fun delete(event: CalendarEvent) {
+    private fun delete(event: CalendarEvent, scope: EditScope?) {
         viewModelScope.launch {
             try {
-                repository.deleteEvent(event)
+                val note = _state.value.events.firstOrNull { it.id == event.id } ?: event.copy(occurrence = null)
+                val date = event.occurrence ?: firstDate(note) ?: event.start.date
+                when {
+                    note.recurrence == null -> repository.deleteEvent(event)
+                    scope == EditScope.THIS -> SeriesEdits.skip(repository, note, date)
+                    scope == EditScope.FOLLOWING -> SeriesEdits.endBefore(repository, note, date)
+                    else -> repository.deleteEvent(note)
+                }
                 _state.update {
                     it.copy(
                         editor = null,

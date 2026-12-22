@@ -8,7 +8,7 @@ class OnboardingStringsTest {
     private fun tree(lang: Lang) = stringsFor(lang).onboarding.fileTreeExample
 
     @Test
-    fun `the file tree example shows the real flat layout in every language`() {
+    fun `the file tree example shows the real layout in every language`() {
         val expected = mapOf(
             Lang.EN to listOf("parents-meeting", "dentist"),
             Lang.PT to listOf("reuniao-de-pais", "dentista"),
@@ -20,6 +20,17 @@ class OnboardingStringsTest {
             assertTrue(t.contains("2026-12-15_"), "$lang: first date")
             assertTrue(t.contains("├─") && t.contains("└─"), "$lang: tree glyphs")
             assertTrue(t.lines().all { it.isBlank() || it.endsWith(".md") || it.endsWith("/") }, "$lang: lines")
+        }
+    }
+
+    @Test
+    fun `the file tree example shows the two notes inside the month folder`() {
+        for (lang in Lang.entries) {
+            val lines = tree(lang).lines()
+            assertEquals(4, lines.size, "$lang: $lines")
+            assertEquals("vault/", lines[0], "$lang")
+            assertTrue(lines[1].endsWith("202612/"), "$lang: ${lines[1]}")
+            assertTrue(lines[2].endsWith(".md") && lines[3].endsWith(".md"), "$lang: $lines")
         }
     }
 

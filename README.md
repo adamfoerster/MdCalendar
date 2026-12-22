@@ -3,6 +3,7 @@
 A calendar whose events are plain **Markdown files** you own. Part of the MdSuite family (MdHabits, MdBible, MdPrayer, MdMoney).
 
 - Month, week and day views; create, edit and delete events.
+- Recurring events (daily, weekly, monthly, yearly), with changes to one date, that date and the following ones, or the whole series.
 - One event = one `.md` file in a folder you choose (or an app-private default), so Obsidian, Syncthing and `git` just work.
 - Import `.ics` calendars (Google, Proton, Apple…).
 - English, Portuguese and Spanish.
@@ -30,11 +31,18 @@ Bring the x-rays.
 | `allDay` | `true` for all-day events |
 | `location` | optional, a quoted string |
 | `category` | optional: `work`, `family`, `study` or `personal` |
+| `rrule` | optional: the repeat rule (RFC 5545), such as `FREQ=WEEKLY;BYDAY=MO,WE` or `FREQ=MONTHLY;BYDAY=1SU` |
+| `exdate` | optional: dates of the series that do not happen, such as `[2026-12-25, 2027-01-01]` |
 
 Other keys are kept as they are. Old notes (`- Início:` / `- Fim:` bullets, 0.4.0 and older) are still read and are rewritten in
 the new form when saved. **Versions up to 0.4.0 cannot read format 2 notes**, so update every device that shares the folder.
 
 File name: `<yyyy-MM-dd>_<slug>__<id>.md`. A note that cannot be read is skipped, never fatal.
+
+Folders: a note goes to the month of its start (`202612/`), and a note with `rrule` goes to `recurring/`. Only those folders
+are read, one level deep: **notes in the root of the folder are not read**, and nothing is migrated. Versions up to 1.7.1 do
+not see these folders. A rule the app cannot expand is kept as it is and only its first date shows. An occurrence changed
+alone is a note of its own, with `recurrence-id`.
 
 ## Build
 

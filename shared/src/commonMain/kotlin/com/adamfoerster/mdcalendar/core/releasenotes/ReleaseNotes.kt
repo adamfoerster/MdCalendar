@@ -32,6 +32,36 @@ object ReleaseNotes {
 
     val all: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "1.8.0",
+            features = listOf(
+                LocalizedText(
+                    "Events can now repeat: every day, week, month or year, with an end date or a number of times. Monthly events can fall on a weekday, such as the first Sunday. Change or delete one date, that date and the following ones, or the whole series.",
+                    "Agora os eventos podem se repetir: todo dia, semana, mês ou ano, com data final ou número de vezes. Os mensais podem cair em um dia da semana, como o primeiro domingo. Altere ou exclua só uma data, ela e as próximas, ou a série inteira.",
+                    "Ahora los eventos pueden repetirse: cada día, semana, mes o año, con fecha final o número de veces. Los mensuales pueden caer en un día de la semana, como el primer domingo. Cambia o elimina solo una fecha, esa y las siguientes, o toda la serie.",
+                ),
+                LocalizedText(
+                    "Most repeating events from .ics files are now imported with all their dates.",
+                    "A maioria dos eventos recorrentes de arquivos .ics agora é importada com todas as suas datas.",
+                    "La mayoría de los eventos recurrentes de archivos .ics ahora se importa con todas sus fechas.",
+                ),
+                LocalizedText(
+                    "Events are saved in a folder for each month, such as 202612 for December 2026, and repeating events in the recurring folder.",
+                    "Os eventos são salvos em uma pasta para cada mês, como 202612 para dezembro de 2026, e os recorrentes na pasta recurring.",
+                    "Los eventos se guardan en una carpeta por mes, como 202612 para diciembre de 2026, y los recurrentes en la carpeta recurring.",
+                ),
+            ),
+        ),
+        ReleaseNote(
+            version = "1.7.1",
+            features = listOf(
+                LocalizedText(
+                    "MdCalendar has a new icon.",
+                    "O MdCalendar tem um novo ícone.",
+                    "MdCalendar tiene un nuevo icono.",
+                ),
+            ),
+        ),
+        ReleaseNote(
             version = "1.7.0",
             features = listOf(
                 LocalizedText(

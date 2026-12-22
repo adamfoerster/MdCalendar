@@ -101,7 +101,7 @@ fun DesktopDayBoard(state: CalendarState, onAction: (CalendarAction) -> Unit) {
     val open = state.openEvent
     Row(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            DesktopAllDayRow(day, state.openEventId, onAction)
+            DesktopAllDayRow(day, state.openEventId, open?.occurrence, onAction)
             key(day.date) {
                 TimeGrid(
                     days = listOf(day),
@@ -109,18 +109,19 @@ fun DesktopDayBoard(state: CalendarState, onAction: (CalendarAction) -> Unit) {
                     now = state.now,
                     hourHeight = MdWeekDimens.hourHeight,
                     selectedEventId = state.openEventId,
+                    selectedOccurrence = open?.occurrence,
                     onEventClick = { event, _ -> onAction(CalendarAction.OpenEvent(event)) },
                     modifier = Modifier.weight(1f),
                 )
             }
         }
-        if (open != null) EventPanel(open, onAction)
+        if (open != null) EventPanel(open, onAction, note = state.openNote ?: open)
     }
 }
 
 /** The Week's all-day row for one column: a gutter label that wraps on its space, and the chips stacked. */
 @Composable
-private fun DesktopAllDayRow(day: WeekDay, selectedEventId: String?, onAction: (CalendarAction) -> Unit) {
+private fun DesktopAllDayRow(day: WeekDay, selectedEventId: String?, selectedOccurrence: kotlinx.datetime.LocalDate?, onAction: (CalendarAction) -> Unit) {
     if (day.allDay.isEmpty() && day.timed.isNotEmpty()) return
     val c = MdTheme.colors
     Row(
@@ -159,7 +160,7 @@ private fun DesktopAllDayRow(day: WeekDay, selectedEventId: String?, onAction: (
                     AllDayChip(
                         event,
                         onClick = { onAction(CalendarAction.OpenEvent(event)) },
-                        selected = event.id == selectedEventId,
+                        selected = event.id == selectedEventId && event.occurrence == selectedOccurrence,
                     )
                 }
             }

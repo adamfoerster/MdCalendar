@@ -2,7 +2,9 @@ package com.adamfoerster.mdcalendar.core.data.markdown
 
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.EventCategory
+import com.adamfoerster.mdcalendar.core.domain.occurrenceOn
 import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
 
 /** What to do with an `.ics` event that already exists in the vault. */
 enum class DuplicatePolicy { SKIP, UPDATE, COPY }
@@ -36,6 +38,9 @@ data class ImportOutcome(val created: Int, val updated: Int, val failed: Int)
 
 private const val UID_KEY = "uid"
 private const val CATEGORY_KEY = "category"
+private const val RECURRENCE_ID_KEY = "recurrence-id"
+private const val RULE_KEY = "rrule"
+private const val EXDATE_KEY = "exdate"
 
 /** Decides, without touching anything, what importing [raw] into a vault that holds [existing] would do. */
 fun planIcsImport(
@@ -44,14 +49,24 @@ fun planIcsImport(
     policy: DuplicatePolicy,
     target: ImportTarget,
 ): ImportPlan {
-    val valid = raw.filter { buildEvent(it, target).isValid() }.sortedBy { it.start }
-    val uidCount = valid.mapNotNull { it.uid }.groupingBy { it }.eachCount()
+    // An occurrence changed or cancelled in the file leaves its original date out of the series.
+    val replaced = raw.filter { it.uid != null && it.recurrenceId != null }
+        .groupBy({ it.uid }, { it.recurrenceId!! })
+    fun build(r: IcsParser.RawEvent) =
+        buildEvent(r, target, if (r.recurrenceId == null) replaced[r.uid].orEmpty().toSet() else emptySet())
+    val valid = raw.filterNot { it.cancelled && it.recurrenceId != null }
+        .filter { build(it).isValid() }
+        .sortedBy { it.start }
+    val uidCount = valid.filter { it.uid != null }.groupingBy { it.uid to it.recurrenceId }.eachCount()
     val seen = mutableSetOf<List<Any?>>()
     val items = valid.map { r ->
-        val fresh = buildEvent(r, target)
-        val firstInFile = seen.add(if (r.uid != null) listOf(r.uid, r.start) else listOf(r.title, r.start))
-        val match = if (firstInFile) existing.firstOrNull { matches(r, it, (uidCount[r.uid] ?: 0) > 1) } else null
+        val fresh = build(r)
+        val firstInFile = seen.add(if (r.uid != null) listOf(r.uid, r.recurrenceId, r.start) else listOf(r.title, r.start))
+        val match = if (firstInFile) existing.firstOrNull { matches(r, it, (uidCount[r.uid to r.recurrenceId] ?: 0) > 1) } else null
+        // Skipping the series leaves it showing the original date, so a new change of that date is skipped with it.
+        val unchanged = if (firstInFile && match == null && policy == DuplicatePolicy.SKIP) seriesStillShowing(r, existing) else null
         when {
+            unchanged != null -> PlannedItem(r, PlanKind.SKIP, fresh, unchanged)
             !firstInFile -> PlannedItem(r, if (policy == DuplicatePolicy.COPY) PlanKind.COPY else PlanKind.SKIP, fresh, null)
             match == null -> PlannedItem(r, PlanKind.NEW, fresh, null)
             policy == DuplicatePolicy.SKIP -> PlannedItem(r, PlanKind.SKIP, fresh, match)
@@ -85,24 +100,48 @@ suspend fun runIcsImport(plan: ImportPlan, save: suspend (CalendarEvent) -> Cale
 private fun matches(r: IcsParser.RawEvent, e: CalendarEvent, sameUidInFile: Boolean): Boolean {
     val uid = uidOf(e)
     return if (r.uid != null && uid != null) {
-        r.uid == uid && (!sameUidInFile || r.start == e.start)
+        r.uid == uid && r.recurrenceId?.toString() == valueOf(e, RECURRENCE_ID_KEY) && (!sameUidInFile || r.start == e.start)
     } else {
         r.title == e.title && r.start == e.start
     }
 }
 
-private fun uidOf(e: CalendarEvent): String? =
-    Frontmatter.blocks(e.extraFrontmatter).firstOrNull { Frontmatter.keyOf(it.first()) == UID_KEY }
+/** The series in [existing] that still has the date [r] replaces, or null. */
+private fun seriesStillShowing(r: IcsParser.RawEvent, existing: List<CalendarEvent>): CalendarEvent? {
+    val date = r.recurrenceId ?: return null
+    val uid = r.uid ?: return null
+    return existing.firstOrNull {
+        uidOf(it) == uid && valueOf(it, RECURRENCE_ID_KEY) == null &&
+            (if (it.recurrence != null) occurrenceOn(it, date) != null else it.hasUnsupportedRule && it.start.date == date)
+    }
+}
+
+private fun uidOf(e: CalendarEvent): String? = valueOf(e, UID_KEY)
+
+private fun valueOf(e: CalendarEvent, key: String): String? =
+    Frontmatter.blocks(e.extraFrontmatter).firstOrNull { Frontmatter.keyOf(it.first()) == key }
         ?.let { Frontmatter.unquote(Frontmatter.rawValue(it.first())) }
 
 /** A new event (empty id) from the file, with the category lines of [target] and the `uid` line. */
-private fun buildEvent(r: IcsParser.RawEvent, target: ImportTarget): CalendarEvent {
+private fun buildEvent(r: IcsParser.RawEvent, target: ImportTarget, replaced: Set<LocalDate>): CalendarEvent {
     val category = when (target) {
         ImportTarget.FromFile -> r.categories.firstNotNullOfOrNull { CategoryKeys.parse(it) }
         ImportTarget.NoCategory -> null
         is ImportTarget.Category -> target.category
     }
     val labels = if (target == ImportTarget.FromFile && category == null) MarkdownCodec.categoryLabelLines(r.categories) else emptyList()
+    // A changed occurrence is an event of its own, whatever it carries.
+    val rrule = r.rrule?.takeIf { r.recurrenceId == null }
+    val rule = rrule?.let { RRuleCodec.parse(it, r.start, r.allDay) }
+    val excluded = if (rrule != null) r.exDates + replaced else emptySet()
+    val unsupported = if (rrule != null && rule == null) {
+        listOfNotNull(
+            "$RULE_KEY: $rrule",
+            excluded.takeIf { it.isNotEmpty() }?.let { "$EXDATE_KEY: [${it.sorted().joinToString(", ")}]" },
+        )
+    } else {
+        emptyList()
+    }
     return CalendarEvent(
         id = "",
         title = r.title,
@@ -112,22 +151,54 @@ private fun buildEvent(r: IcsParser.RawEvent, target: ImportTarget): CalendarEve
         description = r.description,
         allDay = r.allDay,
         category = category,
-        extraFrontmatter = labels + listOfNotNull(r.uid?.let { "$UID_KEY: ${Frontmatter.quote(it)}" }),
+        extraFrontmatter = labels + listOfNotNull(
+            r.uid?.let { "$UID_KEY: ${Frontmatter.quote(it)}" },
+            r.recurrenceId?.let { "$RECURRENCE_ID_KEY: $it" },
+        ) + unsupported,
+        recurrence = rule,
+        exDates = if (rule != null) excluded else emptySet(),
     )
 }
 
-/** [existing] with the fields the file provides: keeps its id, its description and location when the file has none, every unknown line, and swaps its `category` and `uid` lines for the new ones. */
+/**
+ * [existing] with the fields the file provides: keeps its id, its description and location when the file has none, every
+ * unknown line, and swaps the lines the file replaces. The excluded dates of both sides stay (so local exceptions survive),
+ * and the rule stays when the file has none.
+ */
 private fun merge(existing: CalendarEvent, fresh: CalendarEvent, r: IcsParser.RawEvent): CalendarEvent {
-    val replaced = if (r.uid != null) setOf(CATEGORY_KEY, UID_KEY) else setOf(CATEGORY_KEY)
+    val replaced = mutableSetOf(CATEGORY_KEY)
+    if (r.uid != null) replaced += UID_KEY
+    if (r.recurrenceId != null) replaced += RECURRENCE_ID_KEY
+    val fileHasRule = r.rrule != null && r.recurrenceId == null
+    if (fileHasRule) replaced += listOf(RULE_KEY, EXDATE_KEY)
     val kept = Frontmatter.blocks(existing.extraFrontmatter)
         .filter { Frontmatter.keyOf(it.first()) !in replaced }
         .flatten()
-    val labels = fresh.extraFrontmatter.filter { Frontmatter.keyOf(it) == CATEGORY_KEY }
-    val uid = fresh.extraFrontmatter.filter { Frontmatter.keyOf(it) == UID_KEY }
+    val rule = if (fileHasRule) fresh.recurrence else existing.recurrence
+    var added = fresh.extraFrontmatter
+    val excluded = existing.exDates + fresh.exDates + excludedLines(existing) + excludedLines(fresh)
+    // A rule the app cannot expand has no `exDates`: both sides go into one `exdate` line.
+    if (fileHasRule && rule == null && excluded.isNotEmpty()) {
+        added = added.filter { Frontmatter.keyOf(it) != EXDATE_KEY } +
+            "$EXDATE_KEY: [${excluded.sorted().joinToString(", ")}]"
+    }
     return fresh.copy(
         id = existing.id,
         description = fresh.description ?: existing.description,
         location = fresh.location ?: existing.location,
-        extraFrontmatter = kept + labels + uid,
+        extraFrontmatter = kept + added,
+        recurrence = rule,
+        exDates = if (rule != null) excluded else emptySet(),
     )
 }
+
+private val isoDate = Regex("""\d{4}-\d{2}-\d{2}""")
+
+/** The dates written in the `exdate` block of the lines the app keeps verbatim. */
+private fun excludedLines(e: CalendarEvent): Set<LocalDate> =
+    Frontmatter.blocks(e.extraFrontmatter)
+        .filter { Frontmatter.keyOf(it.first()) == EXDATE_KEY }
+        .flatten()
+        .flatMap { line -> isoDate.findAll(line).map { it.value }.toList() }
+        .mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
+        .toSet()

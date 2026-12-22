@@ -357,6 +357,7 @@ internal fun TimeGrid(
     onEventClick: (CalendarEvent, LocalDate) -> Unit,
     modifier: Modifier,
     bottomPadding: Dp = 0.dp,
+    selectedOccurrence: LocalDate? = null,
 ) {
     val c = MdTheme.colors
     val density = LocalDensity.current
@@ -397,7 +398,10 @@ internal fun TimeGrid(
             }
         }
         days.forEach { day ->
-            DayColumn(day, today, now, hourHeight, selectedEventId, onEventClick, Modifier.weight(1f).height(gridHeight))
+            DayColumn(
+                day, today, now, hourHeight, selectedEventId, selectedOccurrence, onEventClick,
+                Modifier.weight(1f).height(gridHeight),
+            )
         }
     }
 }
@@ -409,6 +413,7 @@ private fun DayColumn(
     now: LocalTime?,
     hourHeight: Dp,
     selectedEventId: String?,
+    selectedOccurrence: LocalDate?,
     onEventClick: (CalendarEvent, LocalDate) -> Unit,
     modifier: Modifier,
 ) {
@@ -428,7 +433,7 @@ private fun DayColumn(
                     )
                     .width(width)
                     .height(hourOffset(maxOf(block.endMinute - block.startMinute, 30), hourHeight) - MdWeekDimens.blockGap * 2),
-                selected = block.event.id == selectedEventId,
+                selected = block.event.id == selectedEventId && block.event.occurrence == selectedOccurrence,
                 onClick = { onEventClick(block.event, day.date) },
             )
         }

@@ -32,6 +32,13 @@ object IcsParser {
         val location: String?,
         val description: String?,
         val categories: List<String> = emptyList(),
+        /** The `RRULE` value, as written. */
+        val rrule: String? = null,
+        val exDates: Set<LocalDate> = emptySet(),
+        /** The original date of the occurrence this VEVENT replaces (`RECURRENCE-ID`). */
+        val recurrenceId: LocalDate? = null,
+        /** `STATUS:CANCELLED`. */
+        val cancelled: Boolean = false,
     )
 
     fun parse(text: String): ParseResult {
@@ -52,6 +59,10 @@ object IcsParser {
         var description: String? = null
         var descriptionPart = StringBuilder()
         var categories = mutableListOf<String>()
+        var rrule: String? = null
+        var exDates = mutableSetOf<LocalDate>()
+        var recurrenceId: LocalDate? = null
+        var cancelled = false
         var currentKey: String? = null
         var currentParams = emptyMap<String, String>()
 
@@ -63,6 +74,7 @@ object IcsParser {
                 start = null; startAllDay = false; end = null; endAllDay = false
                 location = null; description = null; descriptionPart = StringBuilder()
                 categories = mutableListOf()
+                rrule = null; exDates = mutableSetOf(); recurrenceId = null; cancelled = false
                 currentKey = null
                 continue
             }
@@ -85,6 +97,10 @@ object IcsParser {
                             location = location?.trim()?.takeIf { it.isNotEmpty() },
                             description = description?.trim()?.takeIf { it.isNotEmpty() },
                             categories = categories.toList(),
+                            rrule = rrule,
+                            exDates = exDates.toSet(),
+                            recurrenceId = recurrenceId,
+                            cancelled = cancelled,
                         )
                     }
                 }
@@ -148,6 +164,22 @@ object IcsParser {
                         end = parsed.first
                         endAllDay = parsed.second
                     }
+                    currentKey = null
+                }
+                "RRULE" -> {
+                    rrule = value.trim().takeIf { it.isNotEmpty() }
+                    currentKey = null
+                }
+                "EXDATE" -> {
+                    for (item in value.split(',')) parseDateTime(item, currentParams)?.let { exDates += it.first.date }
+                    currentKey = null
+                }
+                "RECURRENCE-ID" -> {
+                    recurrenceId = parseDateTime(value, currentParams)?.first?.date
+                    currentKey = null
+                }
+                "STATUS" -> {
+                    cancelled = value.trim().equals("CANCELLED", ignoreCase = true)
                     currentKey = null
                 }
                 else -> currentKey = null

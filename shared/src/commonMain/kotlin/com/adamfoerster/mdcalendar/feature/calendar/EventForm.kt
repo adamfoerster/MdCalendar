@@ -5,17 +5,28 @@ import androidx.compose.ui.unit.max
 import com.adamfoerster.mdcalendar.core.designsystem.MdSpacing
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.EventCategory
+import com.adamfoerster.mdcalendar.core.domain.Frequency
+import com.adamfoerster.mdcalendar.core.domain.Recurrence
+import com.adamfoerster.mdcalendar.core.domain.RecurrenceEnd
+import com.adamfoerster.mdcalendar.core.domain.daysInMonth
 import com.adamfoerster.mdcalendar.core.domain.datetime.minusDays
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
+import com.adamfoerster.mdcalendar.core.domain.datetime.plusMonths
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 
 /** What the editor is changing: the date field the picker is open for. */
-enum class DateField { START, END }
+enum class DateField { START, END, UNTIL }
+
+/** When a repeating event ends, as the editor offers it. */
+enum class EndKind { NEVER, ON_DATE, AFTER }
 
 /** A reason the form cannot be saved yet. */
-enum class EditorError { TitleRequired, InvalidStartTime, InvalidEndTime, EndBeforeStart }
+enum class EditorError {
+    TitleRequired, InvalidStartTime, InvalidEndTime, EndBeforeStart, InvalidInterval, InvalidCount, UntilBeforeStart,
+}
 
 /** One change to the form; [EventForm.apply] turns it into the next form. */
 sealed interface FormEdit {
@@ -32,6 +43,15 @@ sealed interface FormEdit {
     data class Category(val category: EventCategory?) : FormEdit
     data class Location(val text: String) : FormEdit
     data class Description(val text: String) : FormEdit
+    /** Null = does not repeat. */
+    data class Repeat(val frequency: Frequency?) : FormEdit
+    data class Interval(val text: String) : FormEdit
+    data class ToggleWeekday(val day: DayOfWeek) : FormEdit
+    /** Null = the start's day number, 1..5 = that weekday of the month, -1 = the last one. */
+    data class MonthlyBy(val week: Int?) : FormEdit
+    data class End(val kind: EndKind) : FormEdit
+    data class Count(val text: String) : FormEdit
+    data class Until(val date: LocalDate) : FormEdit
 }
 
 /**
@@ -50,14 +70,21 @@ data class EventForm(
     val description: String,
     /** The start time as last committed; the end moves by how far the committed start moves from it. */
     val committedStart: String = startTime,
+    val repeat: Frequency? = null,
+    val interval: String = "1",
+    val weekdays: Set<DayOfWeek> = setOf(startDate.dayOfWeek),
+    val monthlyBy: Int? = null,
+    val weekStart: DayOfWeek = DayOfWeek.MONDAY,
+    val endKind: EndKind = EndKind.NEVER,
+    val count: String = DEFAULT_COUNT,
+    val until: LocalDate = startDate.plusMonths(1),
+    /** The note has a rule the app cannot expand: the repeat fields cannot be changed. */
+    val repeatLocked: Boolean = false,
 ) {
     fun apply(edit: FormEdit): EventForm = when (edit) {
         is FormEdit.Title -> copy(title = edit.text)
         is FormEdit.AllDay -> copy(allDay = edit.on)
-        is FormEdit.StartDate -> {
-            val days = edit.date.toEpochDays() - startDate.toEpochDays()
-            copy(startDate = edit.date, endDate = endDate.plusDays(days.toInt()))
-        }
+        is FormEdit.StartDate -> moveStart(edit.date)
         is FormEdit.StartTime -> copy(startTime = edit.text)
         FormEdit.CommitStartTime -> commitStartTime()
         is FormEdit.EndDate -> copy(endDate = edit.date)
@@ -65,6 +92,35 @@ data class EventForm(
         is FormEdit.Category -> copy(category = edit.category)
         is FormEdit.Location -> copy(location = edit.text)
         is FormEdit.Description -> copy(description = edit.text)
+        is FormEdit.Repeat -> if (edit.frequency == repeat) {
+            this
+        } else {
+            copy(repeat = edit.frequency, weekdays = setOf(startDate.dayOfWeek), monthlyBy = null)
+        }
+        is FormEdit.Interval -> copy(interval = edit.text)
+        // The start's weekday cannot be switched off.
+        is FormEdit.ToggleWeekday -> if (edit.day == startDate.dayOfWeek) {
+            copy(weekdays = weekdays + edit.day)
+        } else {
+            copy(weekdays = if (edit.day in weekdays) weekdays - edit.day else weekdays + edit.day)
+        }
+        is FormEdit.MonthlyBy -> copy(monthlyBy = edit.week, weekdays = setOf(startDate.dayOfWeek))
+        is FormEdit.End -> copy(
+            endKind = edit.kind,
+            until = if (edit.kind == EndKind.ON_DATE && until < startDate) startDate.plusMonths(1) else until,
+        )
+        is FormEdit.Count -> copy(count = edit.text)
+        is FormEdit.Until -> copy(until = edit.date)
+    }
+
+    /** The end moves with the start, and so do the weekday and the monthly choice. */
+    private fun moveStart(date: LocalDate): EventForm {
+        if (date == startDate) return this
+        val days = date.toEpochDays() - startDate.toEpochDays()
+        val old = startDate.dayOfWeek
+        val set = if (repeat == Frequency.WEEKLY && weekdays != setOf(old)) weekdays + date.dayOfWeek else setOf(date.dayOfWeek)
+        val by = monthlyBy?.let { if (it == -1 && -1 in monthlyChoices(date)) -1 else nthWeek(date).takeIf { n -> n <= 4 } ?: -1 }
+        return copy(startDate = date, endDate = endDate.plusDays(days.toInt()), weekdays = set, monthlyBy = by)
     }
 
     /**
@@ -85,7 +141,8 @@ data class EventForm(
     companion object {
         fun from(event: CalendarEvent): EventForm {
             val startDate = event.start.date
-            return if (event.allDay) {
+            val rule = event.recurrence
+            val plain = if (event.allDay) {
                 EventForm(
                     title = event.title, allDay = true,
                     startDate = startDate, startTime = DEFAULT_START, endDate = maxOf(startDate, event.end.date.minusDays(1)),
@@ -101,14 +158,38 @@ data class EventForm(
                     location = event.location.orEmpty(), description = event.description.orEmpty(),
                 )
             }
+            if (rule == null) return plain.copy(repeatLocked = event.hasUnsupportedRule)
+            val end = rule.end
+            return plain.copy(
+                repeat = rule.frequency,
+                interval = rule.interval.toString(),
+                weekdays = rule.weekdays.ifEmpty { setOf(startDate.dayOfWeek) },
+                monthlyBy = rule.monthWeek,
+                weekStart = rule.weekStart,
+                endKind = when (end) {
+                    RecurrenceEnd.Never -> EndKind.NEVER
+                    is RecurrenceEnd.Until -> EndKind.ON_DATE
+                    is RecurrenceEnd.Count -> EndKind.AFTER
+                },
+                count = if (end is RecurrenceEnd.Count) end.times.toString() else DEFAULT_COUNT,
+                until = if (end is RecurrenceEnd.Until) end.date else startDate.plusMonths(1),
+            )
         }
 
         private const val DEFAULT_START = "09:00"
         private const val DEFAULT_END = "10:00"
+        private const val DEFAULT_COUNT = "10"
     }
 }
 
 private const val MINUTES_PER_DAY = 24 * 60
+private const val MAX_REPEAT = 999
+
+private fun nthWeek(date: LocalDate): Int = (date.day - 1) / 7 + 1
+
+/** The monthly choices for a start date: its day number (null), its nth weekday (up to the 4th) and, in the last week, "last". */
+fun monthlyChoices(date: LocalDate): List<Int?> = listOf<Int?>(null) +
+    listOfNotNull(nthWeek(date).takeIf { it <= 4 }, (-1).takeIf { date.day + 7 > daysInMonth(date) })
 
 private fun minutesOfDay(time: LocalTime): Int = time.hour * 60 + time.minute
 
@@ -176,7 +257,37 @@ fun validate(form: EventForm): Set<EditorError> {
             errors += EditorError.EndBeforeStart
         }
     }
+    if (form.repeat != null && !form.repeatLocked) {
+        if (repeatNumber(form.interval) == null) errors += EditorError.InvalidInterval
+        if (form.endKind == EndKind.AFTER && repeatNumber(form.count) == null) errors += EditorError.InvalidCount
+        if (form.endKind == EndKind.ON_DATE && form.until < form.startDate) errors += EditorError.UntilBeforeStart
+    }
     return errors
+}
+
+private fun repeatNumber(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it in 1..MAX_REPEAT }
+
+/** The rule the repeat fields describe, or null for an event that does not repeat. */
+private fun ruleOf(form: EventForm): Recurrence? {
+    val frequency = form.repeat ?: return null
+    val week = form.monthlyBy.takeIf { frequency == Frequency.MONTHLY }
+    val start = form.startDate.dayOfWeek
+    return Recurrence(
+        frequency = frequency,
+        interval = repeatNumber(form.interval) ?: 1,
+        weekdays = when {
+            frequency == Frequency.WEEKLY -> form.weekdays.ifEmpty { setOf(start) }
+            week != null -> setOf(form.weekdays.singleOrNull() ?: start)
+            else -> emptySet()
+        },
+        monthWeek = week,
+        weekStart = form.weekStart,
+        end = when (form.endKind) {
+            EndKind.NEVER -> RecurrenceEnd.Never
+            EndKind.ON_DATE -> RecurrenceEnd.Until(form.until)
+            EndKind.AFTER -> RecurrenceEnd.Count(repeatNumber(form.count) ?: 1)
+        },
+    )
 }
 
 private val NEWLINES = Regex("\\s*[\\r\\n]+\\s*")
@@ -192,7 +303,10 @@ fun toEvent(original: CalendarEvent, form: EventForm): CalendarEvent {
         start = LocalDateTime(form.startDate, parseTimeInput(form.startTime) ?: original.start.time)
         end = LocalDateTime(form.endDate, parseTimeInput(form.endTime) ?: original.end.time)
     }
+    val rule = if (form.repeatLocked) original.recurrence else ruleOf(form)
     return original.copy(
+        recurrence = rule,
+        exDates = if (rule == null) emptySet() else original.exDates,
         title = form.title.replace(NEWLINES, " ").trim(),
         start = start,
         end = end,

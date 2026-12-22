@@ -91,4 +91,9 @@ class ShellNavigationTest {
         assertFalse(acceptsSearchShortcut(ShellNav(), editorOpen = false, importOpen = true, deleteAsked = false))
         assertFalse(acceptsSearchShortcut(ShellNav(), editorOpen = false, importOpen = false, deleteAsked = true))
     }
+
+    @Test
+    fun the_search_shortcut_is_off_while_the_edit_scope_is_asked() {
+        assertFalse(acceptsSearchShortcut(ShellNav(), editorOpen = false, importOpen = false, deleteAsked = false, editAsked = true))
+    }
 }

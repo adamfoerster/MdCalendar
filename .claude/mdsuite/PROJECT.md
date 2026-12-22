@@ -29,7 +29,7 @@
 - [ ] **G4** Files are read/written through Android `DocumentFile`; replace with a `VaultFileSystem` interface (okio on desktop/iOS, SAF on Android) + `FakeFileSystem` tests. Repository tests do not exist yet (only the codecs and ViewModels are covered).
 - [ ] **G5** No cache, write-behind queue, `flush()` or `VaultWatcher`: every refresh re-reads every file and external edits (Syncthing/Obsidian) are only seen on the next refresh. Add stamp-based change detection (mtime *differs*) and ignore `*.sync-conflict-*.md`.
 - [x] **G6** Event notes have no YAML frontmatter, so unknown keys/prose cannot round-trip (MDSUITE §1.4). Move `Início/Fim/Local` to frontmatter, keep the old bullet format readable, add a round-trip test with an unknown key. Format change → decide MINOR vs MAJOR. Done in 1.0.0 (MAJOR, vault format 2).
-- [ ] **G7** `.ics` import ignores `RRULE`/`EXDATE` (a weekly event becomes one event) and reads `TZID` times as device-local without converting.
+- [ ] **G7** `.ics` import reads `TZID` times as device-local without converting, ignores `RDATE`, and shows only the first date of rules the app cannot expand (yearly by weekday, several monthly weekdays, hourly…). `RRULE`/`EXDATE`/`RECURRENCE-ID` done in 1.8.0.
 - [ ] **G8** `IcsParser.parse` runs twice on import (ViewModel pre-check + repository); return the parsed events from one call.
 - [ ] **G9** No `LayeringTest` guarding `core/domain` → add one (domain imports only kotlin/kotlinx).
 - [ ] **G10** Release is not minified (`isMinifyEnabled = false`) and has no `verifyR8Output`.

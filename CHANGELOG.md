@@ -5,6 +5,19 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-21
+
+### Added
+- Recurring events: daily, weekly (chosen weekdays), monthly (by day or by weekday, such as the first Sunday) and yearly, every N, ending never, on a date or after N times; edit or delete one occurrence, that one and the following, or the whole series. Stored as `rrule` / `exdate` in `recurring/`. `.ics` import reads `RRULE`, `EXDATE` and `RECURRENCE-ID`.
+
+### Changed
+- Event notes are saved in a folder per start month (`202612/`). Notes in the vault root are no longer read and there is no migration; versions <= 1.7.1 do not see the new folders.
+
+## [1.7.1] - 2026-12-21
+
+### Changed
+- New app icon. Android uses an adaptive icon (light, dark in night mode where the launcher follows it, and a themed monochrome layer) without the thin outer frame, which launcher masks would cut. The Windows installer and the desktop window use the light version.
+
 ## [1.7.0] - 2026-12-17
 
 ### Added

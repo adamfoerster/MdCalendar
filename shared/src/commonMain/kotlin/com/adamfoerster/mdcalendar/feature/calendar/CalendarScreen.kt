@@ -181,4 +181,5 @@ fun RowScope.CalendarToolbarNav(state: CalendarState, onAction: (CalendarAction)
 fun CalendarDialogs(state: CalendarState, onAction: (CalendarAction) -> Unit) {
     DiscardConfirm(state, onAction)
     DeleteConfirm(state, onAction)
+    EditScopeDialog(state, onAction)
 }

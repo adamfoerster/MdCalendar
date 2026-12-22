@@ -50,5 +50,8 @@ object MdIcons {
     val Pin: ImageVector by lazy { icon("Pin", "M12 21s6-5.2 6-10a6 6 0 10-12 0c0 4.8 6 10 6 10z", circle(12f, 11f, 2f)) }
     val File: ImageVector by lazy { icon("File", "M7 3h7l4 4v14H7zM14 3v4h4") }
     val Trash: ImageVector by lazy { icon("Trash", "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12") }
+    val Repeat: ImageVector by lazy {
+        icon("Repeat", "M17 3l3 3-3 3M4 11V9a3 3 0 013-3h13", "M7 21l-3-3 3-3M20 13v2a3 3 0 01-3 3H4")
+    }
     val Edit: ImageVector by lazy { icon("Edit", "M4 20h4L19 9l-4-4L4 16z") }
 }

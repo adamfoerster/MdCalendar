@@ -1,5 +1,6 @@
 package com.adamfoerster.mdcalendar.core.domain
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -18,7 +19,17 @@ data class CalendarEvent(
     val category: EventCategory? = null,
     /** Frontmatter lines this app does not understand, written back verbatim. */
     val extraFrontmatter: List<String> = emptyList(),
+    /** The repeat rule of a series (a note with an `rrule` this app can expand), or null. */
+    val recurrence: Recurrence? = null,
+    /** Dates of the series that do not happen (`exdate`). */
+    val exDates: Set<LocalDate> = emptySet(),
+    /** The rule date of a copy produced by expanding a series; always null on a note, so such a copy is never saved. */
+    val occurrence: LocalDate? = null,
 ) {
+    /** The note has an `rrule` this app cannot expand: only its first date shows. */
+    val hasUnsupportedRule: Boolean
+        get() = recurrence == null && extraFrontmatter.any { it.substringBefore(':', "").trimEnd().equals("rrule", ignoreCase = true) }
+
     fun isValid(): Boolean = title.isNotBlank() && end >= start
 
     companion object {

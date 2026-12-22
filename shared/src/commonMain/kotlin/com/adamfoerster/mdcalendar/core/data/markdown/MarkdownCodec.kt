@@ -2,6 +2,7 @@ package com.adamfoerster.mdcalendar.core.data.markdown
 
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.EventCategory
+import com.adamfoerster.mdcalendar.core.domain.Recurrence
 import com.adamfoerster.mdcalendar.core.domain.datetime.minusDays
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusHours
@@ -27,7 +28,7 @@ import kotlinx.datetime.LocalTime
  * by 0.4.0 and older (`- Início:` bullets, no frontmatter) are still read and are rewritten in format 2 when saved.
  */
 object MarkdownCodec {
-    private val KNOWN = setOf("start", "end", "allday", "location", "category")
+    private val KNOWN = setOf("start", "end", "allday", "location", "category", "rrule", "exdate")
 
     fun encode(event: CalendarEvent): String {
         val keys = mutableListOf<String>()
@@ -44,6 +45,14 @@ object MarkdownCodec {
         }
         if (!event.location.isNullOrBlank()) put("location", "location: " + Frontmatter.quote(event.location.trim()))
         event.category?.let { put("category", "category: " + CategoryKeys.key(it)) }
+
+        val rule = event.recurrence
+        if (rule != null) {
+            put("rrule", "rrule: " + RRuleCodec.encode(rule, event.start, event.allDay))
+            if (event.exDates.isNotEmpty()) {
+                put("exdate", "exdate: [" + event.exDates.sorted().joinToString(", ") { dateOnly(it) } + "]")
+            }
+        }
 
         var dropping = false
         for (line in event.extraFrontmatter) {
@@ -70,6 +79,10 @@ object MarkdownCodec {
         var location: String? = null
         var category: EventCategory? = null
         val extra = mutableListOf<String>()
+        // Where the `rrule` / `exdate` blocks sit in [extra]: they stay there unless the rule can be expanded.
+        var ruleAt = -1
+        var exDatesAt = -1
+        val blocks = mutableListOf<List<String>>()
 
         if (fm != null) {
             for (block in Frontmatter.blocks(fm)) {
@@ -78,6 +91,8 @@ object MarkdownCodec {
                 val single = block.dropLastWhile { it.isBlank() }.size == 1
                 val value = Frontmatter.unquote(Frontmatter.rawValue(first))
                 var ok = false
+                if (key == "rrule" && single && ruleAt < 0) ruleAt = blocks.size
+                if (key == "exdate" && exDatesAt < 0) exDatesAt = blocks.size
                 if (key in KNOWN && single) when (key) {
                     "start" -> parseDate(value)?.let { if (start == null) { start = it.first; startDateOnly = it.second; ok = true } }
                     "end" -> parseDate(value)?.let { if (end == null) { end = it.first; ok = true } }
@@ -88,9 +103,27 @@ object MarkdownCodec {
                     "location" -> if (location == null) { location = value.trim().takeIf { it.isNotEmpty() }; ok = true }
                     "category" -> CategoryKeys.parse(value)?.let { if (category == null) { category = it; ok = true } }
                 }
-                if (!ok) extra += block else extra += block.takeLastWhile { it.isBlank() }
+                blocks += if (!ok) block else block.takeLastWhile { it.isBlank() }
             }
         }
+
+        var recurrence: Recurrence? = null
+        var exDates = emptySet<LocalDate>()
+        val begin = start
+        if (begin != null && ruleAt >= 0) {
+            val value = Frontmatter.unquote(Frontmatter.rawValue(blocks[ruleAt].first()))
+            recurrence = RRuleCodec.parse(value, begin, allDayFlag ?: startDateOnly)
+            if (recurrence != null) {
+                blocks[ruleAt] = blocks[ruleAt].takeLastWhile { it.isBlank() }
+                if (exDatesAt >= 0) {
+                    parseDates(blocks[exDatesAt])?.let {
+                        exDates = it
+                        blocks[exDatesAt] = blocks[exDatesAt].takeLastWhile { line -> line.isBlank() }
+                    }
+                }
+            }
+        }
+        blocks.forEach { extra += it }
 
         val s = start
         if (s == null) {
@@ -119,7 +152,18 @@ object MarkdownCodec {
             allDay = allDay,
             category = category,
             extraFrontmatter = extra,
+            recurrence = recurrence,
+            exDates = exDates,
         )
+    }
+
+    /** The dates of an `exdate` block: one value, a flow list or a block list. Null when any of them is not a date. */
+    private fun parseDates(block: List<String>): Set<LocalDate>? {
+        val inline = Frontmatter.rawValue(block.first()).removeSurrounding("[", "]")
+        val items = inline.split(',') + block.drop(1).map { it.trim().removePrefix("-") }
+        return items.map { Frontmatter.unquote(it.trim()) }.filter { it.isNotBlank() }
+            .map { parseDate(it)?.first?.date ?: return null }
+            .toSet()
     }
 
     /** `category` lines for `.ics` labels no [EventCategory] matches: the labels stay in the note, in the same key. */
