@@ -19,12 +19,13 @@
 | Android release | `./gradlew :androidApp:bundleRelease :androidApp:assembleRelease` → `androidApp/build/outputs/` |
 | Signing prefix | `mdcalendar` — `androidApp` signs release from `mdcalendar.keystore*` / `mdcalendar.key.*` in `~/.gradle/gradle.properties`; unsigned (UNSIGNED warning) when absent |
 | Screenshots | `./gradlew :shared:desktopTest --tests "*ShellScreenshotTest*" --rerun -PscreensDir=<dir>` |
-| Windows installer | `:desktopApp:windowsMsi` → `.msi` (per-user, WiX 3 required); no .exe/.dmg yet |
+| Windows installer | `:desktopApp:windowsMsi` → `.msi` (per-user, WiX 3 required); no .exe yet |
+| macOS installer | `:desktopApp:macosDmg` → `.dmg` (macOS only; needs a non-Homebrew JDK 17 in `JAVA_HOME`; unsigned) |
 | Site page | `../obsidian/90. Assets/reinoeterno.online/MdCalendar - novidades.md` (create on the first release) |
 
 ## Convergence backlog (gaps vs MDSUITE.md) — fix with `/refactor G<n>`
 - [x] **G1** (done in 0.3.0) Compose UI lives in `:androidApp`; move screens, `ObserveAsEvents` and the theme into shared `commonMain` (Compose Multiplatform) so desktop/iOS can reuse them.
-- [~] **G2** Windows done in 0.3.0 (`desktopApp`, `windowsMsi`, Swing pickers). Still missing: macOS `.dmg`, an `.exe` installer, a Windows step in the publisher agent.
+- [~] **G2** Windows done in 0.3.0 (`desktopApp`, `windowsMsi`, Swing pickers). macOS `.dmg` added (unsigned). Still missing: an `.exe` installer, a Windows step in the publisher agent.
 - [ ] **G3** No `iosApp/` → add the Xcode shell, `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION`, and have `verifyVersion` check them.
 - [ ] **G4** Files are read/written through Android `DocumentFile`; replace with a `VaultFileSystem` interface (okio on desktop/iOS, SAF on Android) + `FakeFileSystem` tests. Repository tests do not exist yet (only the codecs and ViewModels are covered).
 - [ ] **G5** No cache, write-behind queue, `flush()` or `VaultWatcher`: every refresh re-reads every file and external edits (Syncthing/Obsidian) are only seen on the next refresh. Add stamp-based change detection (mtime *differs*) and ignore `*.sync-conflict-*.md`.

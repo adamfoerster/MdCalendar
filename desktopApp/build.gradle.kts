@@ -30,12 +30,16 @@ compose.desktop {
         mainClass = "com.adamfoerster.mdcalendar.MainKt"
 
         nativeDistributions {
-            targetFormats(TargetFormat.Msi)
+            targetFormats(TargetFormat.Msi, TargetFormat.Dmg)
             packageName = "MdCalendar"
             packageVersion = appVersion
             description = "Calendar whose events are Markdown files."
             vendor = "Adam Foerster"
             // Never change: it lets a newer installer upgrade the installed app in place.
+            macOS {
+                bundleID = "com.adamfoerster.mdcalendar"
+                iconFile.set(project.file("icons/mdcalendar.icns"))
+            }
             windows {
                 upgradeUuid = "6c1d4a52-3f0e-4b86-9a57-2d8e1b7c93f4"
                 iconFile.set(project.file("icons/mdcalendar.ico"))
@@ -57,4 +61,13 @@ tasks.register<Copy>("windowsMsi") {
     dependsOn("packageMsi")
     from(layout.buildDirectory.dir("compose/binaries/main/msi")) { include("*.msi") }
     into(layout.buildDirectory.dir("windows"))
+}
+
+// macOS only: builds the disk image and copies MdCalendar-<version>.dmg to desktopApp/build/macos.
+tasks.register<Copy>("macosDmg") {
+    group = "distribution"
+    description = "Builds the macOS installer (MdCalendar-<version>.dmg)."
+    dependsOn("packageDmg")
+    from(layout.buildDirectory.dir("compose/binaries/main/dmg")) { include("*.dmg") }
+    into(layout.buildDirectory.dir("macos"))
 }

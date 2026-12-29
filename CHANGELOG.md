@@ -5,6 +5,9 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- macOS installer: `./gradlew :desktopApp:macosDmg` builds `MdCalendar-<version>.dmg` (unsigned).
+
 ## [1.8.0] - 2026-12-21
 
 ### Added

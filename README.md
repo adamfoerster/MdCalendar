@@ -55,6 +55,13 @@ Requires JDK 21 (Gradle toolchain) and the Android SDK (`local.properties` with 
 
 See [CLAUDE.md](./CLAUDE.md) for the architecture and the contribution workflow, and [CHANGELOG.md](./CHANGELOG.md) for releases.
 
+## macOS
+
+`./gradlew :desktopApp:macosDmg` (on a Mac) builds `desktopApp/build/macos/MdCalendar-<version>.dmg`.
+Packaging needs a JDK that is not Homebrew's (for example Temurin 17) in `JAVA_HOME`.
+The app is not signed with a Developer ID or notarized, so on the first launch macOS blocks it: allow it in
+System Settings > Privacy & Security > Open Anyway.
+
 ## Windows
 
 `./gradlew :desktopApp:run` opens the desktop app. `./gradlew :desktopApp:windowsMsi` builds
