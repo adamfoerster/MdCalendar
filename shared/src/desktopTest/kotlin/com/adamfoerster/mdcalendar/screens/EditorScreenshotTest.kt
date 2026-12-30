@@ -690,7 +690,7 @@ class EditorScreenshotTest {
         fun typeLines(n: Int) {
             repeat(n) { scene.pressEnter() }
         }
-        fun assertCaretLineVisible(what: String) {
+        fun checkCaretLineVisible(what: String) {
             p = px()
             val save = p.blobs(0, p.w, p.h / 2, p.h) { x, y -> p.near(x, y, primary, 2) }.filter { it.width >= 160 }.maxByOrNull { it.y1 }
                 ?: throw IllegalStateException("$what: Save is drawn")
@@ -709,6 +709,19 @@ class EditorScreenshotTest {
             assertTrue(edge < 0 || p.near(300, edge - 12, fill, 3), "$what: the lowest focus-coloured edge on screen (y=$edge) is the field's TOP border, so its last line is below the footer")
             assertTrue(edge >= 0, "$what: the bottom edge of the focused Description is above the footer (the caret line is on screen)")
             assertTrue(footerTop - edge < 160, "$what: and within 80dp of the footer (gap ${footerTop - edge})")
+        }
+        // The scroll that follows the caret lands some frames after the keys, and not always after the same number of them
+        // (recomposition is scheduled off the test thread), so render until it has landed or the time is up.
+        fun assertCaretLineVisible(what: String) {
+            val deadline = System.nanoTime() + 5_000_000_000
+            while (true) {
+                try {
+                    return checkCaretLineVisible(what)
+                } catch (notYet: AssertionError) {
+                    if (System.nanoTime() > deadline) throw notYet
+                    Thread.sleep(10)
+                }
+            }
         }
         typeLines(25)
         assertCaretLineVisible("after 25 new lines")
