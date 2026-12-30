@@ -5,6 +5,9 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- `gradle.properties` no longer pins a Windows JDK path; a machine that needs one sets `org.gradle.java.home` in `~/.gradle/gradle.properties`.
+
 ## [1.9.0] - 2026-12-29
 
 ### Added
