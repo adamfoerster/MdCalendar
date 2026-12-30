@@ -2,6 +2,8 @@ package com.adamfoerster.mdcalendar.feature.calendar
 
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.EditScope
+import com.adamfoerster.mdcalendar.core.domain.LoadProgress
+import com.adamfoerster.mdcalendar.core.domain.PendingWrites
 import com.adamfoerster.mdcalendar.core.domain.SeriesEdits
 import com.adamfoerster.mdcalendar.core.domain.firstDate
 import com.adamfoerster.mdcalendar.core.domain.occurrenceOn
@@ -33,6 +35,9 @@ data class CalendarState(
     val openOccurrence: LocalDate? = null,
     /** The occurrence waiting for the user to say what an edit applies to, or null. */
     val pendingEdit: CalendarEvent? = null,
+    /** The long job of the repository, or null. */
+    val progress: LoadProgress? = null,
+    val pendingWrites: PendingWrites = PendingWrites(0, failing = false),
 ) {
     /** O dia mostrado na visão "Dia". */
     val dayInView: LocalDate get() = selectedDay ?: cursor
@@ -88,6 +93,12 @@ data class EditorState(
 
 sealed interface CalendarAction {
     data object Refresh : CalendarAction
+
+    /** The periodic look at the folder: silent, and skipped with the editor open or a read running. */
+    data object Sync : CalendarAction
+
+    /** The app came to the front or is leaving it: write what is waiting. */
+    data object Flush : CalendarAction
     data object PreviousMonth : CalendarAction
     data object NextMonth : CalendarAction
     data object PreviousWeek : CalendarAction
@@ -148,4 +159,5 @@ sealed interface CalendarUiEvent {
     data object DeleteFailed : CalendarUiEvent
     data object Created : CalendarUiEvent
     data object LoadFailed : CalendarUiEvent
+    data class FolderChangeBlocked(val waiting: Int) : CalendarUiEvent
 }

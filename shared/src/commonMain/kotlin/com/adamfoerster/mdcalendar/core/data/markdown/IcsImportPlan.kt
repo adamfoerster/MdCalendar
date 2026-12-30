@@ -59,12 +59,14 @@ fun planIcsImport(
         .sortedBy { it.start }
     val uidCount = valid.filter { it.uid != null }.groupingBy { it.uid to it.recurrenceId }.eachCount()
     val seen = mutableSetOf<List<Any?>>()
+    // Read once: the matching below is events x notes.
+    val known = existing.map { Known(it, uidOf(it), valueOf(it, RECURRENCE_ID_KEY)) }
     val items = valid.map { r ->
         val fresh = build(r)
         val firstInFile = seen.add(if (r.uid != null) listOf(r.uid, r.recurrenceId, r.start) else listOf(r.title, r.start))
-        val match = if (firstInFile) existing.firstOrNull { matches(r, it, (uidCount[r.uid to r.recurrenceId] ?: 0) > 1) } else null
+        val match = if (firstInFile) known.firstOrNull { matches(r, it, (uidCount[r.uid to r.recurrenceId] ?: 0) > 1) }?.event else null
         // Skipping the series leaves it showing the original date, so a new change of that date is skipped with it.
-        val unchanged = if (firstInFile && match == null && policy == DuplicatePolicy.SKIP) seriesStillShowing(r, existing) else null
+        val unchanged = if (firstInFile && match == null && policy == DuplicatePolicy.SKIP) seriesStillShowing(r, known) else null
         when {
             unchanged != null -> PlannedItem(r, PlanKind.SKIP, fresh, unchanged)
             !firstInFile -> PlannedItem(r, if (policy == DuplicatePolicy.COPY) PlanKind.COPY else PlanKind.SKIP, fresh, null)
@@ -77,8 +79,15 @@ fun planIcsImport(
     return ImportPlan(items, total = items.size, duplicates = items.count { it.kind != PlanKind.NEW })
 }
 
-/** Saves what the plan says, in order; a failing save is counted and the run goes on, a cancellation is never swallowed. */
-suspend fun runIcsImport(plan: ImportPlan, save: suspend (CalendarEvent) -> CalendarEvent): ImportOutcome {
+/**
+ * Saves what the plan says, in order; a failing save is counted and the run goes on, a cancellation is never swallowed.
+ * [onProgress] is called after each event tried.
+ */
+suspend fun runIcsImport(
+    plan: ImportPlan,
+    onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    save: suspend (CalendarEvent) -> CalendarEvent,
+): ImportOutcome {
     var created = 0
     var updated = 0
     var failed = 0
@@ -92,29 +101,35 @@ suspend fun runIcsImport(plan: ImportPlan, save: suspend (CalendarEvent) -> Cale
         } catch (_: Exception) {
             failed++
         }
+        onProgress(created + updated + failed, plan.toWrite)
     }
     return ImportOutcome(created, updated, failed)
 }
 
 /** The same `UID` on both sides, or (when one side has none) the same title and start. [sameUidInFile] also asks for the same start. */
-private fun matches(r: IcsParser.RawEvent, e: CalendarEvent, sameUidInFile: Boolean): Boolean {
-    val uid = uidOf(e)
+private fun matches(r: IcsParser.RawEvent, known: Known, sameUidInFile: Boolean): Boolean {
+    val e = known.event
+    val uid = known.uid
     return if (r.uid != null && uid != null) {
-        r.uid == uid && r.recurrenceId?.toString() == valueOf(e, RECURRENCE_ID_KEY) && (!sameUidInFile || r.start == e.start)
+        r.uid == uid && r.recurrenceId?.toString() == known.recurrenceId && (!sameUidInFile || r.start == e.start)
     } else {
         r.title == e.title && r.start == e.start
     }
 }
 
 /** The series in [existing] that still has the date [r] replaces, or null. */
-private fun seriesStillShowing(r: IcsParser.RawEvent, existing: List<CalendarEvent>): CalendarEvent? {
+private fun seriesStillShowing(r: IcsParser.RawEvent, existing: List<Known>): CalendarEvent? {
     val date = r.recurrenceId ?: return null
     val uid = r.uid ?: return null
-    return existing.firstOrNull {
-        uidOf(it) == uid && valueOf(it, RECURRENCE_ID_KEY) == null &&
+    return existing.firstOrNull { known ->
+        val it = known.event
+        known.uid == uid && known.recurrenceId == null &&
             (if (it.recurrence != null) occurrenceOn(it, date) != null else it.hasUnsupportedRule && it.start.date == date)
-    }
+    }?.event
 }
+
+/** A note of the vault with the two keys the matching needs. */
+private class Known(val event: CalendarEvent, val uid: String?, val recurrenceId: String?)
 
 private fun uidOf(e: CalendarEvent): String? = valueOf(e, UID_KEY)
 

@@ -1,5 +1,7 @@
 package com.adamfoerster.mdcalendar.feature.onboarding
 
+import com.adamfoerster.mdcalendar.core.domain.LoadProgress
+
 /** Where the events will live, once step 1 is done. */
 sealed interface OnboardingFolder {
     /** A folder the user picked; [label] is what the UI shows. */
@@ -36,6 +38,8 @@ data class OnboardingState(
     val counting: Boolean = false,
     /** Choosing the folder failed; step 1 shows an error. Cleared by the next success or Back. */
     val folderError: Boolean = false,
+    /** How far the import (or the writing that follows it) is; null when there is nothing to show. */
+    val importProgress: LoadProgress? = null,
 )
 
 sealed interface OnboardingAction {

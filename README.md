@@ -4,6 +4,7 @@ A calendar whose events are plain **Markdown files** you own. Part of the MdSuit
 
 - Month, week and day views; create, edit and delete events.
 - Recurring events (daily, weekly, monthly, yearly), with changes to one date, that date and the following ones, or the whole series.
+- The app keeps a disposable cache and a small queue of edits not yet written, both outside your folder; the files are the truth.
 - One event = one `.md` file in a folder you choose (or an app-private default), so Obsidian, Syncthing and `git` just work.
 - Import `.ics` calendars (Google, Proton, Apple…).
 - English, Portuguese and Spanish.

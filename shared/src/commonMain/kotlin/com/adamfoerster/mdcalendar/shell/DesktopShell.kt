@@ -79,6 +79,7 @@ internal fun DesktopShell(
     calendarContent: @Composable () -> Unit,
     searchContent: @Composable () -> Unit,
     searchShortcutEnabled: Boolean,
+    status: @Composable () -> Unit,
 ) {
     val t = strings.shell
     val c = MdTheme.colors
@@ -132,6 +133,7 @@ internal fun DesktopShell(
                         leadingIcon = MdIcons.Upload,
                     )
                 }
+                status()
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     calendarContent()
                     SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))

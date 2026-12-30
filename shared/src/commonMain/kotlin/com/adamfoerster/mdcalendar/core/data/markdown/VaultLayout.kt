@@ -14,6 +14,9 @@ object VaultLayout {
             event.start.year.toString().padStart(4, '0') + (event.start.month.ordinal + 1).toString().padStart(2, '0')
         }
 
+    /** A sync tool's conflict copy is not a note. */
+    fun isNote(name: String): Boolean = name.endsWith(".md") && ".sync-conflict-" !in name
+
     fun isEventFolder(name: String): Boolean = name.equals(RECURRING, ignoreCase = true) || month.matches(name)
 
     /**

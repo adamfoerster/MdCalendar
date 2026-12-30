@@ -1,5 +1,8 @@
 package com.adamfoerster.mdcalendar.feature
 
+import com.adamfoerster.mdcalendar.core.domain.FolderChange
+import com.adamfoerster.mdcalendar.core.domain.LoadPhase
+import com.adamfoerster.mdcalendar.core.domain.LoadProgress
 import com.adamfoerster.mdcalendar.feature.onboarding.ImportStatus
 import com.adamfoerster.mdcalendar.feature.onboarding.NoteCount
 import com.adamfoerster.mdcalendar.feature.onboarding.OnboardingAction
@@ -189,6 +192,30 @@ class OnboardingViewModelTest {
         assertEquals("content://v" to "vault", fake.folder)
         assertEquals(OnboardingFolder.Chosen("vault"), vm.state.value.folder)
         assertEquals(NoteCount.Found(5), vm.state.value.notes)
+    }
+
+    @Test
+    fun `the import progress of the repository shows while importing`() {
+        val gate = CompletableDeferred<Unit>()
+        val fake = FakeCalendarRepository().apply { importGate = gate; importResult = 3 }
+        val vm = atStep2(fake)
+        vm.onAction(OnboardingAction.IcsPicked(ics))
+        fake.progress.value = LoadProgress(LoadPhase.IMPORTING, 1, 3)
+        assertEquals(LoadProgress(LoadPhase.IMPORTING, 1, 3), vm.state.value.importProgress)
+        fake.progress.value = null
+        gate.complete(Unit)
+        assertNull(vm.state.value.importProgress)
+        assertEquals(ImportStatus.Imported(3), vm.state.value.import)
+    }
+
+    @Test
+    fun `a blocked folder change is shown as a folder error on step 1`() {
+        val fake = FakeCalendarRepository().apply { folderChange = FolderChange.Blocked(1); noteCounts["content://v"] = 3 }
+        val vm = OnboardingViewModel(fake)
+        vm.onAction(OnboardingAction.FolderPicked("content://v", "vault"))
+        assertTrue(vm.state.value.folderError)
+        assertEquals(1, vm.state.value.step)
+        assertNull(vm.state.value.folder)
     }
 
     @Test

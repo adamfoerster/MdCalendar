@@ -44,6 +44,7 @@ import com.adamfoerster.mdcalendar.feature.calendar.PhoneEditorScreen
 import com.adamfoerster.mdcalendar.feature.calendar.PhoneEventScreen
 import com.adamfoerster.mdcalendar.feature.calendar.editorSnackbarBottom
 import com.adamfoerster.mdcalendar.feature.calendar.calendarMessage
+import com.adamfoerster.mdcalendar.feature.calendar.calendarMessageDuration
 import com.adamfoerster.mdcalendar.feature.importics.DesktopImportModal
 import com.adamfoerster.mdcalendar.feature.importics.ImportAction
 import com.adamfoerster.mdcalendar.feature.importics.ImportUiEvent
@@ -61,6 +62,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val MINUTE_MILLIS = 60_000L
+private const val SYNC_MILLIS = 30_000L
 
 /**
  * Holds the calendar, import and search ViewModels, the platform pickers and the snackbar; picks the phone or desktop shell
@@ -84,7 +86,8 @@ fun AppShellRoot(
 
     ObserveAsEvents(viewModel.events) { event ->
         val message = calendarMessage(event, t)
-        scope.launch { snackbarHostState.showSnackbar(message) }
+        val duration = calendarMessageDuration(event)
+        scope.launch { snackbarHostState.showSnackbar(message, duration = duration) }
     }
     ObserveAsEvents(importViewModel.events) { event ->
         val message = importUiMessage(event, allStrings)
@@ -111,6 +114,21 @@ fun AppShellRoot(
                 searchViewModel.onAction(SearchAction.Tick)
                 val t = currentTime()
                 delay(MINUTE_MILLIS - (t.second * 1000L + t.nanosecond / 1_000_000L))
+            }
+        }
+    }
+
+    // The folder is looked at when the app comes to the front and every 30 s; what waits is written then and on leaving.
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.onAction(CalendarAction.Flush)
+            try {
+                while (true) {
+                    viewModel.onAction(CalendarAction.Sync)
+                    delay(SYNC_MILLIS)
+                }
+            } finally {
+                viewModel.onAction(CalendarAction.Flush)
             }
         }
     }
@@ -161,6 +179,7 @@ fun AppShellRoot(
                     CalendarBody(state, viewModel::onAction)
                 }
             },
+            status = { StatusStrip(state.progress, state.pendingWrites, importState.opening) },
             searchContent = {
                 if (form == FormFactor.PHONE) {
                     PhoneSearchScreen(searchState, searchViewModel::onAction, WindowInsets.navigationBars)
@@ -182,7 +201,12 @@ fun AppShellRoot(
         // m5: on the phone the open event is a full page over the whole shell (no tab bar, no FAB), with its own snackbar.
         val eventPage = form == FormFactor.PHONE && state.openEvent != null
         if (eventPage) {
-            PhoneEventScreen(state, viewModel::onAction)
+            PhoneEventScreen(
+                state,
+                viewModel::onAction,
+                // The page covers the shell: a refused write is still told here.
+                status = { if (state.pendingWrites.failing) StatusStrip(null, state.pendingWrites, openingIcs = false) },
+            )
             SnackbarHost(
                 snackbarHostState,
                 modifier = Modifier
@@ -250,6 +274,7 @@ fun AppShellRoot(
             folderLabel = state.folderLabel,
             languageOverride = app.languageOverride,
             version = app.version,
+            waiting = state.pendingWrites.count,
             onPickFolder = { onAppAction(AppAction.CloseSettings); pickFolder() },
             onUseDefaultFolder = {
                 onAppAction(AppAction.CloseSettings)

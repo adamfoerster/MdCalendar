@@ -6,6 +6,7 @@ import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.CalendarRepository
 import com.adamfoerster.mdcalendar.core.domain.CurrentTime
 import com.adamfoerster.mdcalendar.core.domain.EditScope
+import com.adamfoerster.mdcalendar.core.domain.FolderChange
 import com.adamfoerster.mdcalendar.core.domain.SeriesEdits
 import com.adamfoerster.mdcalendar.core.domain.firstDate
 import com.adamfoerster.mdcalendar.core.domain.occurrenceOn
@@ -14,6 +15,7 @@ import com.adamfoerster.mdcalendar.core.domain.datetime.minusMonths
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusDays
 import com.adamfoerster.mdcalendar.core.domain.datetime.plusMonths
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,13 +40,28 @@ class CalendarViewModel(
     private val _events = Channel<CalendarUiEvent>(Channel.BUFFERED)
     val events: Flow<CalendarUiEvent> = _events.receiveAsFlow()
 
+    private var reading: Job? = null
+
     init {
+        viewModelScope.launch { repository.progress.collect { p -> _state.update { it.copy(progress = p) } } }
+        viewModelScope.launch {
+            var waiting = 0
+            repository.pendingWrites.collect { pending ->
+                _state.update { it.copy(pendingWrites = pending) }
+                // Written: the folder now says what the files are called.
+                val emptied = waiting > 0 && pending.count == 0
+                waiting = pending.count
+                if (emptied) refresh(silent = true)
+            }
+        }
         refresh()
     }
 
     fun onAction(action: CalendarAction) {
         when (action) {
             CalendarAction.Refresh -> refresh()
+            CalendarAction.Sync -> if (_state.value.editor == null && reading?.isActive != true) refresh(silent = true)
+            CalendarAction.Flush -> viewModelScope.launch { repository.flush() }
             CalendarAction.PreviousMonth -> moveCursor { it.minusMonths(1) }
             CalendarAction.NextMonth -> moveCursor { it.plusMonths(1) }
             CalendarAction.PreviousWeek -> moveCursor { it.plusDays(-7) }
@@ -107,27 +124,34 @@ class CalendarViewModel(
         _state.update { val c = move(it.cursor); it.copy(cursor = c, selectedDay = c, openEventId = null) }
     }
 
-    /** Reads the folder. A failure keeps the events already shown and says so, instead of crashing. */
-    private fun refresh() {
-        viewModelScope.launch {
+    /**
+     * Shows what is already known, then reads the folder. A failure keeps the events shown and, unless [silent], says so
+     * instead of crashing.
+     */
+    private fun refresh(silent: Boolean = false) {
+        reading = viewModelScope.launch {
             try {
+                if (!silent) repository.cachedEvents()?.let { show(it, repository.activeFolderLabel()) }
                 val events = repository.listEvents()
-                val label = repository.activeFolderLabel()
-                _state.update { s ->
-                    // An open event that was deleted or renamed outside the app is gone.
-                    // So is an open date its series no longer has.
-                    val date = s.openOccurrence
-                    val open = s.openEventId?.takeIf { id ->
-                        val note = events.firstOrNull { it.id == id }
-                        note != null && (date == null || note.recurrence == null || occurrenceOn(note, date) != null)
-                    }
-                    s.copy(events = events, folderLabel = label, openEventId = open)
-                }
+                show(events, repository.activeFolderLabel())
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _events.send(CalendarUiEvent.LoadFailed)
+                if (!silent) _events.send(CalendarUiEvent.LoadFailed)
             }
+        }
+    }
+
+    private fun show(events: List<CalendarEvent>, label: String?) {
+        _state.update { s ->
+            // An open event that was deleted or renamed outside the app is gone.
+            // So is an open date its series no longer has.
+            val date = s.openOccurrence
+            val open = s.openEventId?.takeIf { id ->
+                val note = events.firstOrNull { it.id == id }
+                note != null && (date == null || note.recurrence == null || occurrenceOn(note, date) != null)
+            }
+            s.copy(events = events, folderLabel = label, openEventId = open)
         }
     }
 
@@ -275,9 +299,16 @@ class CalendarViewModel(
 
     private fun changeFolder(treeUri: String?, label: String?, done: CalendarUiEvent) {
         viewModelScope.launch {
-            repository.setFolder(treeUri, label)
-            refresh()
-            _events.send(done)
+            when (val change = repository.setFolder(treeUri, label)) {
+                is FolderChange.Blocked -> _events.send(CalendarUiEvent.FolderChangeBlocked(change.waiting))
+                FolderChange.Changed -> {
+                    // The old folder's events go at once, and a read of it still running is dropped.
+                    reading?.cancel()
+                    _state.update { it.copy(events = emptyList(), openEventId = null, folderLabel = label) }
+                    refresh()
+                    _events.send(done)
+                }
+            }
         }
     }
 }

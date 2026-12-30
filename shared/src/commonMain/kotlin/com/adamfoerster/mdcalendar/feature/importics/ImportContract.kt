@@ -9,7 +9,11 @@ import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.presentation.PickedIcs
 
 /** The page (phone) or modal (desktop) is shown if and only if [session] is not null. */
-data class ImportState(val session: ImportSession? = null)
+data class ImportState(
+    val session: ImportSession? = null,
+    /** A picked file is being read and planned. */
+    val opening: Boolean = false,
+)
 
 /** An open import: the file, what was parsed and what the vault held, the choices, and the plan they give. */
 data class ImportSession(
@@ -21,6 +25,8 @@ data class ImportSession(
     val policy: DuplicatePolicy = DuplicatePolicy.SKIP,
     val plan: ImportPlan,
     val importing: Boolean = false,
+    /** How many events of the plan were queued so far. */
+    val written: Int = 0,
 )
 
 sealed interface ImportAction {

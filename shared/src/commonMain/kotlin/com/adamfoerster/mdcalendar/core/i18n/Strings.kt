@@ -36,6 +36,7 @@ data class Strings(
     val search: SearchStrings,
     val category: CategoryStrings,
     val repeat: RepeatStrings,
+    val progress: ProgressStrings,
 )
 
 data class CommonStrings(
@@ -60,6 +61,8 @@ data class CommonStrings(
     val weekdaysLong: List<String>,
     /** January first, as written inside a sentence. */
     val monthsInSentence: List<String>,
+    /** Android: the system would not let the app keep the folder that was picked. */
+    val folderAccessNotKept: String,
     /** `{weekday}` `{month}` `{day}` */
     val dayHeadingPattern: String,
     /** January first, abbreviated. */
@@ -112,6 +115,7 @@ data class CalendarStrings(
     val deleteFailed: String,
     val eventCreated: String,
     val loadFailed: String,
+    val folderChangeBlocked: String,
 )
 
 /** The Event screen (phone page / desktop panel) and the delete confirmation. */
@@ -235,6 +239,7 @@ val EnglishStrings = Strings(
         fullDatePattern = "{month} {day}, {year}",
         weekdaysNarrow = listOf("M", "T", "W", "T", "F", "S", "S"),
         weekdaysLong = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+        folderAccessNotKept = "Could not keep access to this folder. Choose another one.",
         monthsInSentence = listOf(
             "January", "February", "March", "April", "May", "June",
             "July", "August", "September", "October", "November", "December",
@@ -276,6 +281,7 @@ val EnglishStrings = Strings(
         deleteFailed = "Couldn't delete the event",
         eventCreated = "Event created",
         loadFailed = "Couldn't read the events folder.",
+        folderChangeBlocked = "Folder not changed. The current folder is refusing changes ({n} waiting). Check that it exists and can be written to, then try again.",
     ),
     editor = EditorStrings(
         newEvent = "New event",
@@ -361,6 +367,16 @@ val EnglishStrings = Strings(
         languageAuto = "Automatic",
         version = "Version {version}",
         releaseNotes = "Release notes",
+    ),
+    progress = ProgressStrings(
+        reading = "Reading your events…",
+        readingCount = "Reading your events: {done} of {total}",
+        openingIcs = "Reading the .ics file…",
+        importingCount = "Importing {done} of {total}…",
+        savingCount = "Saving to your folder: {done} of {total}",
+        waitingOne = "1 change waiting to be saved to the folder",
+        waitingN = "{n} changes waiting to be saved to the folder",
+        writeFailing = "Couldn't write to the folder. Your changes are kept and will be tried again.",
     ),
     importIcs = ImportStrings(
         title = "Import .ics file",
@@ -517,6 +533,7 @@ val PortugueseStrings = Strings(
         fullDatePattern = "{day} de {month} de {year}",
         weekdaysNarrow = listOf("S", "T", "Q", "Q", "S", "S", "D"),
         weekdaysLong = listOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"),
+        folderAccessNotKept = "Não foi possível manter o acesso a esta pasta. Escolha outra.",
         monthsInSentence = listOf(
             "janeiro", "fevereiro", "março", "abril", "maio", "junho",
             "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
@@ -558,6 +575,7 @@ val PortugueseStrings = Strings(
         deleteFailed = "Não foi possível excluir o evento",
         eventCreated = "Evento criado",
         loadFailed = "Não foi possível ler a pasta de eventos.",
+        folderChangeBlocked = "A pasta não foi trocada. A pasta atual está recusando gravações ({n} aguardando). Verifique se ela existe e permite gravação e tente de novo.",
     ),
     editor = EditorStrings(
         newEvent = "Novo evento",
@@ -643,6 +661,16 @@ val PortugueseStrings = Strings(
         languageAuto = "Automático",
         version = "Versão {version}",
         releaseNotes = "Notas da versão",
+    ),
+    progress = ProgressStrings(
+        reading = "Lendo seus eventos…",
+        readingCount = "Lendo seus eventos: {done} de {total}",
+        openingIcs = "Lendo o arquivo .ics…",
+        importingCount = "Importando {done} de {total}…",
+        savingCount = "Salvando na sua pasta: {done} de {total}",
+        waitingOne = "1 alteração aguardando gravação na pasta",
+        waitingN = "{n} alterações aguardando gravação na pasta",
+        writeFailing = "Não foi possível gravar na pasta. Suas alterações estão guardadas e haverá nova tentativa.",
     ),
     importIcs = ImportStrings(
         title = "Importar arquivo .ics",
@@ -799,6 +827,7 @@ val SpanishStrings = Strings(
         fullDatePattern = "{day} de {month} de {year}",
         weekdaysNarrow = listOf("L", "M", "X", "J", "V", "S", "D"),
         weekdaysLong = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"),
+        folderAccessNotKept = "No se pudo conservar el acceso a esta carpeta. Elige otra.",
         monthsInSentence = listOf(
             "enero", "febrero", "marzo", "abril", "mayo", "junio",
             "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
@@ -840,6 +869,7 @@ val SpanishStrings = Strings(
         deleteFailed = "No se pudo eliminar el evento",
         eventCreated = "Evento creado",
         loadFailed = "No se pudo leer la carpeta de eventos.",
+        folderChangeBlocked = "No se cambió la carpeta. La carpeta actual está rechazando cambios ({n} pendientes). Comprueba que existe y permite escribir, e inténtalo de nuevo.",
     ),
     editor = EditorStrings(
         newEvent = "Nuevo evento",
@@ -925,6 +955,16 @@ val SpanishStrings = Strings(
         languageAuto = "Automático",
         version = "Versión {version}",
         releaseNotes = "Notas de la versión",
+    ),
+    progress = ProgressStrings(
+        reading = "Leyendo tus eventos…",
+        readingCount = "Leyendo tus eventos: {done} de {total}",
+        openingIcs = "Leyendo el archivo .ics…",
+        importingCount = "Importando {done} de {total}…",
+        savingCount = "Guardando en tu carpeta: {done} de {total}",
+        waitingOne = "1 cambio pendiente de guardar en la carpeta",
+        waitingN = "{n} cambios pendientes de guardar en la carpeta",
+        writeFailing = "No se pudo escribir en la carpeta. Tus cambios están guardados y se volverá a intentar.",
     ),
     importIcs = ImportStrings(
         title = "Importar archivo .ics",
@@ -1262,4 +1302,15 @@ data class RepeatStrings(
     val scopeThis: String,
     val scopeFollowing: String,
     val scopeAll: String,
+)
+
+data class ProgressStrings(
+    val reading: String,
+    val readingCount: String,
+    val openingIcs: String,
+    val importingCount: String,
+    val savingCount: String,
+    val waitingOne: String,
+    val waitingN: String,
+    val writeFailing: String,
 )

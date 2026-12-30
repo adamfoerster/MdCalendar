@@ -34,6 +34,17 @@ class IcsImportPlanTest {
     ) = planIcsImport(IcsParser.parse(text).events, existing, policy, target)
 
     @Test
+    fun progress_counts_the_events_written_and_not_the_skipped_ones() = runTest {
+        val seen = mutableListOf<Pair<Int, Int>>()
+        // E1 and E2 are duplicates of two of the three events: with COPY all three are written.
+        runIcsImport(plan(DuplicatePolicy.COPY), { done, total -> seen += done to total }) { it }
+        assertEquals(listOf(1 to 3, 2 to 3, 3 to 3), seen)
+        seen.clear()
+        runIcsImport(plan(DuplicatePolicy.SKIP), { done, total -> seen += done to total }) { it }
+        assertEquals(listOf(1 to 1), seen)
+    }
+
+    @Test
     fun the_fixture_has_three_valid_raw_events_and_the_one_without_a_start_is_dropped_by_the_parser() {
         assertEquals(listOf("Confraternização Universal", "Carnaval", "Tiradentes"), raw.map { it.title })
     }

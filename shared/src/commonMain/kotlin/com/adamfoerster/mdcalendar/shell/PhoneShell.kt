@@ -41,6 +41,7 @@ internal fun PhoneShell(
     systemInsets: WindowInsets,
     navigationInsets: WindowInsets,
     page: @Composable () -> Unit,
+    status: @Composable () -> Unit,
 ) {
     val t = strings.shell
     val tabs = listOf(
@@ -53,6 +54,7 @@ internal fun PhoneShell(
         Column(modifier = Modifier.fillMaxSize()) {
             // The status bar: the page (and its top bar) starts below it, on the same surface colour.
             Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(systemInsets).background(MdTheme.colors.surface))
+            status()
             // The FAB lives in the page box, so it is always just above the tab bar whatever the navigation inset.
             Box(modifier = Modifier.weight(1f)) {
                 page()

@@ -16,6 +16,7 @@ import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
  *
  * - [calendarContent]: phone, the page including its own top bar; desktop, the area under the toolbar.
  * - [toolbarLeading] and [sidebarContent]: desktop only.
+ * - [status]: the progress strip, above the page (phone) or under the toolbar (desktop).
  * - [systemInsets]: phone only; the status bar the pages start below.
  * - [navigationInsets]: phone only; the navigation bar the tab bar grows over.
  * - [searchContent]: phone, the Search tab page; desktop, the body of the search modal (the shell draws the frame).
@@ -40,6 +41,7 @@ fun AppShell(
     systemInsets: WindowInsets = WindowInsets.statusBars,
     navigationInsets: WindowInsets = WindowInsets.navigationBars,
     searchShortcutEnabled: Boolean = true,
+    status: @Composable () -> Unit = {},
 ) {
     when (formFactor) {
         FormFactor.PHONE -> PhoneShell(
@@ -50,6 +52,7 @@ fun AppShell(
             systemInsets = systemInsets,
             navigationInsets = navigationInsets,
             page = { if (nav.searchOpen) searchContent() else calendarContent() },
+            status = status,
         )
         FormFactor.DESKTOP -> DesktopShell(
             searchOpen = nav.searchOpen,
@@ -66,6 +69,7 @@ fun AppShell(
             calendarContent = calendarContent,
             searchContent = searchContent,
             searchShortcutEnabled = searchShortcutEnabled,
+            status = status,
         )
     }
 }

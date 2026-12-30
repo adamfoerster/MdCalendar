@@ -5,12 +5,12 @@ import androidx.documentfile.provider.DocumentFile
 
 /** Helpers de Uri/permissão usados pelo app. */
 object SafHelpers {
+    const val PERSIST_FLAGS = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+
     fun takePersistablePermission(context: Context, uri: android.net.Uri): Boolean {
         return runCatching {
-            val flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-            context.contentResolver.takePersistableUriPermission(uri, flags)
+            context.contentResolver.takePersistableUriPermission(uri, PERSIST_FLAGS)
             true
         }.getOrDefault(false)
     }

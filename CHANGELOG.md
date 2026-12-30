@@ -5,8 +5,25 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-29
+
 ### Added
+- Permanent, disposable cache of the vault: the app opens with its events at once, and only notes whose size or modified time differs are read again.
+- Write queue: saving and deleting return once the edit is stored in a private outbox; the file is written after a 1 s pause, with retries (2 s doubling to 30 s), a status strip while the folder refuses, and the waiting count in Settings.
+- The folder is checked every 30 s while the app is on screen, so changes from Obsidian or a sync app appear by themselves.
+- Conflict copies: a note changed outside while an edit was waiting is kept as `<name> (conflict <date>).md`.
+- Progress while events are read, while a `.ics` file is opened and imported, and while many changes are written.
 - macOS installer: `./gradlew :desktopApp:macosDmg` builds `MdCalendar-<version>.dmg` (unsigned).
+
+### Changed
+- Files are written after a save returns, not before.
+- Android reads the folder with one query per folder instead of several per file.
+- `*.sync-conflict-*` files are ignored.
+- A chosen folder that vanishes while the app is open, or with changes waiting, is reported instead of being swapped for the app's own folder.
+- The folder cannot be changed while the current one refuses changes.
+
+### Fixed
+- Android: access to the chosen folder is kept after the app is closed (an invalid permission flag made it fail silently); a folder whose access cannot be kept is refused with a message. After updating, a folder that was already forgotten must be chosen again.
 
 ## [1.8.0] - 2026-12-21
 

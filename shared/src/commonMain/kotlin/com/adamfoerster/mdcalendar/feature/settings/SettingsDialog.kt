@@ -34,6 +34,8 @@ fun SettingsDialog(
     onSetLanguage: (Lang?) -> Unit,
     onOpenReleaseNotes: () -> Unit,
     onDismiss: () -> Unit,
+    /** Changes not yet written to the folder. */
+    waiting: Int = 0,
 ) {
     val t = strings.settings
     AlertDialog(
@@ -43,6 +45,10 @@ fun SettingsDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(t.folderHeading, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Text(t.folderBody.fill("folder" to (folderLabel ?: t.defaultFolderName)), modifier = Modifier.padding(top = 4.dp))
+                if (waiting > 0) {
+                    val progress = strings.progress
+                    Text(if (waiting == 1) progress.waitingOne else progress.waitingN.fill("n" to waiting))
+                }
                 Row {
                     TextButton(onClick = onPickFolder) { Text(t.chooseFolder) }
                     TextButton(onClick = onUseDefaultFolder) { Text(t.useDefault) }

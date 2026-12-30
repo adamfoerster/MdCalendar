@@ -3,15 +3,20 @@ package com.adamfoerster.mdcalendar.feature
 import com.adamfoerster.mdcalendar.core.domain.CalendarEvent
 import com.adamfoerster.mdcalendar.core.domain.CurrentTime
 import com.adamfoerster.mdcalendar.core.domain.EventCategory
+import com.adamfoerster.mdcalendar.core.domain.FolderChange
+import com.adamfoerster.mdcalendar.core.domain.PendingWrites
 import com.adamfoerster.mdcalendar.core.domain.Today
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarAction
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarUiEvent
 import com.adamfoerster.mdcalendar.feature.calendar.CalendarViewModel
 import com.adamfoerster.mdcalendar.feature.calendar.FormEdit
 import com.adamfoerster.mdcalendar.feature.calendar.ViewMode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -422,5 +427,104 @@ class CalendarViewModelTest {
         repo.stored.clear()
         vm.onAction(CalendarAction.Refresh)
         assertNull(vm.state.value.openEventId)
+    }
+
+    // ---- cache, silent sync and folder changes (1.9.0) ----
+
+    @Test
+    fun `cached events show while the folder is still being read`() {
+        val gate = CompletableDeferred<Unit>()
+        val repo = FakeCalendarRepository(listOf(ev)).apply { cached = listOf(ev); listGate = gate }
+        val vm = vm(repo)
+        assertEquals(listOf(ev), vm.state.value.events)
+        gate.complete(Unit)
+        assertEquals(listOf(ev), vm.state.value.events)
+    }
+
+    @Test
+    fun `a failed sync is silent and a failed refresh says load failed`() = runTest {
+        val repo = FakeCalendarRepository(listOf(ev))
+        val vm = vm(repo)
+        repo.listFailure = IllegalStateException("gone")
+        vm.onAction(CalendarAction.Sync)
+        assertEquals(2, repo.listCalls)
+        assertEquals(listOf(ev), vm.state.value.events)
+        // A marker event: had the sync said anything, it would come first.
+        repo.listFailure = null
+        vm.onAction(CalendarAction.UseDefaultFolder)
+        assertEquals(CalendarUiEvent.UsingDefaultFolder, vm.events.first())
+        repo.listFailure = IllegalStateException("gone")
+        vm.onAction(CalendarAction.Refresh)
+        assertEquals(CalendarUiEvent.LoadFailed, vm.events.first())
+    }
+
+    @Test
+    fun `a sync picks up what changed outside`() {
+        val repo = FakeCalendarRepository()
+        val vm = vm(repo)
+        repo.stored += ev
+        vm.onAction(CalendarAction.Sync)
+        assertEquals(listOf(ev), vm.state.value.events)
+    }
+
+    @Test
+    fun `a sync is skipped with the editor open`() {
+        val repo = FakeCalendarRepository()
+        val vm = vm(repo)
+        vm.onAction(CalendarAction.NewEvent)
+        vm.onAction(CalendarAction.Sync)
+        assertEquals(1, repo.listCalls)
+    }
+
+    @Test
+    fun `a sync is skipped while a check is running`() {
+        val repo = FakeCalendarRepository().apply { listGate = CompletableDeferred() }
+        val vm = vm(repo)
+        vm.onAction(CalendarAction.Sync)
+        assertEquals(1, repo.listCalls)
+    }
+
+    @Test
+    fun `a folder change empties the events at once`() = runTest {
+        val repo = FakeCalendarRepository(listOf(ev))
+        val vm = vm(repo)
+        repo.listGate = CompletableDeferred()
+        vm.onAction(CalendarAction.SetFolder("content://b", "b"))
+        assertEquals(emptyList(), vm.state.value.events)
+        repo.listGate?.complete(Unit)
+        assertEquals(CalendarUiEvent.FolderChanged, vm.events.first())
+    }
+
+    private fun blocked(action: CalendarAction) = runTest {
+        val repo = FakeCalendarRepository(listOf(ev)).apply { folder = "content://a" to "a" }
+        val vm = vm(repo)
+        repo.folderChange = FolderChange.Blocked(2)
+        vm.onAction(action)
+        assertEquals(listOf(ev), vm.state.value.events)
+        assertEquals("a", vm.state.value.folderLabel)
+        // A marker after it: nothing but the refusal was said for the change.
+        repo.listFailure = IllegalStateException("marker")
+        vm.onAction(CalendarAction.Refresh)
+        assertEquals(listOf(CalendarUiEvent.FolderChangeBlocked(2), CalendarUiEvent.LoadFailed), vm.events.take(2).toList())
+    }
+
+    @Test
+    fun `a blocked folder change keeps everything and says how many wait`() {
+        blocked(CalendarAction.SetFolder("content://b", "b"))
+    }
+
+    @Test
+    fun `a blocked change to the default folder keeps everything`() {
+        blocked(CalendarAction.UseDefaultFolder)
+    }
+
+    @Test
+    fun `events are read again when the queue empties`() {
+        val repo = FakeCalendarRepository()
+        val vm = vm(repo)
+        repo.pendingWrites.value = PendingWrites(1, failing = false)
+        repo.stored += ev
+        repo.pendingWrites.value = PendingWrites(0, failing = false)
+        assertEquals(listOf(ev), vm.state.value.events)
     }
 }

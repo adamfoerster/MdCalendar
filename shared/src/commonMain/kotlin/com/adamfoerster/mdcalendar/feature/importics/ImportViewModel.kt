@@ -10,6 +10,8 @@ import com.adamfoerster.mdcalendar.core.data.markdown.runIcsImport
 import com.adamfoerster.mdcalendar.core.domain.CalendarRepository
 import com.adamfoerster.mdcalendar.core.presentation.PickedIcs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,9 +20,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The import `.ics` flow: pick a file, preview what it would do, confirm. Every repository call is guarded. */
-class ImportViewModel(private val repository: CalendarRepository) : ViewModel() {
+class ImportViewModel(
+    private val repository: CalendarRepository,
+    private val planningDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(ImportState())
     val state: StateFlow<ImportState> = _state.asStateFlow()
@@ -47,7 +53,7 @@ class ImportViewModel(private val repository: CalendarRepository) : ViewModel() 
         _state.update { state ->
             val session = state.session?.takeIf { !it.importing } ?: return@update state
             val next = edit(session)
-            ImportState(next.copy(plan = planIcsImport(next.raw, next.existing, next.policy, next.target)))
+            state.copy(session = next.copy(plan = planIcsImport(next.raw, next.existing, next.policy, next.target)))
         }
     }
 
@@ -58,15 +64,20 @@ class ImportViewModel(private val repository: CalendarRepository) : ViewModel() 
             say(ImportUiEvent.ReadFailed)
             return
         }
+        _state.update { it.copy(opening = true) }
         viewModelScope.launch {
             try {
-                val raw = IcsParser.parse(text).events
+                val raw = withContext(planningDispatcher) { IcsParser.parse(text).events }
                 val existing = repository.listEvents()
-                val plan = planIcsImport(raw, existing, DuplicatePolicy.SKIP, ImportTarget.FromFile)
+                val plan = withContext(planningDispatcher) {
+                    planIcsImport(raw, existing, DuplicatePolicy.SKIP, ImportTarget.FromFile)
+                }
                 _state.value = ImportState(ImportSession(file.name, file.sizeBytes, raw, existing, plan = plan))
             } catch (e: CancellationException) {
+                _state.update { it.copy(opening = false) }
                 throw e
             } catch (_: Exception) {
+                _state.update { it.copy(opening = false) }
                 _events.send(ImportUiEvent.LoadFailed)
             }
         }
@@ -80,12 +91,18 @@ class ImportViewModel(private val repository: CalendarRepository) : ViewModel() 
             try {
                 // The vault may have changed since the preview: plan again against what is there now.
                 val existing = repository.listEvents()
-                val plan = planIcsImport(session.raw, existing, session.policy, session.target)
+                val plan = withContext(planningDispatcher) {
+                    planIcsImport(session.raw, existing, session.policy, session.target)
+                }
                 if (plan.toWrite == 0) {
                     _state.value = ImportState(session.copy(existing = existing, plan = plan, importing = false))
                     return@launch
                 }
-                val outcome = runIcsImport(plan) { repository.saveEvent(it) }
+                val running = session.copy(existing = existing, plan = plan, importing = true)
+                _state.value = ImportState(running)
+                val outcome = runIcsImport(plan, { done, _ -> _state.value = ImportState(running.copy(written = done)) }) {
+                    repository.saveEvent(it)
+                }
                 if (outcome.created + outcome.updated > 0) {
                     _state.value = ImportState()
                     _events.send(ImportUiEvent.Done(outcome, plan.toWrite))

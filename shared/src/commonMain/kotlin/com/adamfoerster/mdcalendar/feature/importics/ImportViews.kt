@@ -59,6 +59,7 @@ import com.adamfoerster.mdcalendar.core.designsystem.components.MdModal
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdRadioRow
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdSelectField
 import com.adamfoerster.mdcalendar.core.designsystem.components.MdSelectOption
+import com.adamfoerster.mdcalendar.core.designsystem.components.MdProgress
 import com.adamfoerster.mdcalendar.core.designsystem.components.bottomBorder
 import com.adamfoerster.mdcalendar.core.designsystem.components.topBorder
 import com.adamfoerster.mdcalendar.core.domain.EventCategory
@@ -124,6 +125,7 @@ fun PhoneImportScreen(
                 WhereInfo(folderLabel)
                 Spacer(Modifier.height(MdTheme.spacing.s2))
             }
+            if (session.importing || state.opening) ImportProgress(session, state.opening, Modifier.background(c.surface))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -178,7 +180,7 @@ fun DesktopImportModal(
             eyebrow = t.eyebrow,
             eyebrowStyle = MdTheme.type.h6,
             scrollBody = true,
-            footer = { DesktopFooter(session, onAction) },
+            footer = { DesktopFooter(session, state.opening, onAction) },
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -210,18 +212,22 @@ fun DesktopImportModal(
 }
 
 @Composable
-private fun DesktopFooter(session: ImportSession, onAction: (ImportAction) -> Unit) {
+private fun DesktopFooter(session: ImportSession, opening: Boolean, onAction: (ImportAction) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            "${eventCountText(session.plan.total)} · ${duplicatesText(session.plan.duplicates)}",
-            style = MdTheme.type.caption,
-            color = MdTheme.colors.textMuted,
-            modifier = Modifier.weight(1f),
-        )
+        if (session.importing || opening) {
+            ImportProgress(session, opening, Modifier.weight(1f))
+        } else {
+            Text(
+                "${eventCountText(session.plan.total)} · ${duplicatesText(session.plan.duplicates)}",
+                style = MdTheme.type.caption,
+                color = MdTheme.colors.textMuted,
+                modifier = Modifier.weight(1f),
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(MdTheme.spacing.s3)) {
             MdButton(
                 text = strings.common.cancel,
@@ -231,6 +237,18 @@ private fun DesktopFooter(session: ImportSession, onAction: (ImportAction) -> Un
             )
             MdButton(text = primaryLabel(session), onClick = { onAction(ImportAction.Confirm) }, enabled = canConfirm(session))
         }
+    }
+}
+
+/** How far the queueing is, or that another file is being read. */
+@Composable
+private fun ImportProgress(session: ImportSession, opening: Boolean, modifier: Modifier = Modifier) {
+    val t = strings.progress
+    if (opening) {
+        MdProgress(t.openingIcs, 0, 0, modifier)
+    } else {
+        val total = session.plan.toWrite
+        MdProgress(t.importingCount.fill("done" to session.written, "total" to total), session.written, total, modifier)
     }
 }
 

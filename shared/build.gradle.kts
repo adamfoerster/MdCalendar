@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.androidLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 val appVersionName: String = providers.gradleProperty("app.version").get()
@@ -62,6 +63,7 @@ kotlin {
         commonMain.dependencies {
             api(libs.kotlinxDatetime)
             implementation(libs.kotlinxCoroutinesCore)
+            implementation(libs.kotlinxSerializationJson)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
@@ -76,12 +78,15 @@ kotlin {
             implementation(compose.ui)
             implementation(compose.components.resources)
         }
+        // Plain java.io code that Android and desktop share.
         val desktopMain by getting {
+            kotlin.srcDir("src/jvmShared/kotlin")
             dependencies {
                 implementation(libs.kotlinxCoroutinesSwing)
             }
         }
         val androidMain by getting {
+            kotlin.srcDir("src/jvmShared/kotlin")
             dependencies {
                 implementation("androidx.documentfile:documentfile:1.0.1")
                 implementation("androidx.core:core-ktx:1.13.1")

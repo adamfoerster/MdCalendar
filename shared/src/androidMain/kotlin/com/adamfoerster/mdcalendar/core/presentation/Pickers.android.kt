@@ -3,21 +3,28 @@ package com.adamfoerster.mdcalendar.core.presentation
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import com.adamfoerster.mdcalendar.core.data.storage.SafHelpers
+import com.adamfoerster.mdcalendar.core.i18n.strings
 
 @Composable
 actual fun rememberFolderPicker(onPicked: (PickedFolder) -> Unit): () -> Unit {
     val context = LocalContext.current
     val current = rememberUpdatedState(onPicked)
+    val notKept = rememberUpdatedState(strings.common.folderAccessNotKept)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            SafHelpers.takePersistablePermission(context, uri)
-            current.value(PickedFolder(uri.toString(), SafHelpers.treeLabel(context, uri)))
+            // A folder that would be lost at the next launch is not taken.
+            if (SafHelpers.takePersistablePermission(context, uri)) {
+                current.value(PickedFolder(uri.toString(), SafHelpers.treeLabel(context, uri)))
+            } else {
+                Toast.makeText(context, notKept.value, Toast.LENGTH_LONG).show()
+            }
         }
     }
     return { launcher.launch(null) }

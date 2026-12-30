@@ -16,8 +16,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.adamfoerster.mdcalendar.core.designsystem.components.MdProgress
+import com.adamfoerster.mdcalendar.core.domain.LoadPhase
 import com.adamfoerster.mdcalendar.core.designsystem.MdIcons
 import com.adamfoerster.mdcalendar.core.designsystem.MdOnboardingDimens
 import com.adamfoerster.mdcalendar.core.designsystem.MdTheme
@@ -234,6 +237,19 @@ private fun Step2Content(state: OnboardingState, onPickIcs: () -> Unit, blockBut
         Text(t.step2Body, style = MdTheme.type.body, color = c.textMuted)
     }
     FolderAlert(state)
+    state.importProgress?.let { progress ->
+        val t2 = strings.progress
+        val text = if (progress.phase == LoadPhase.WRITING) t2.savingCount else t2.importingCount
+        if (progress.phase != LoadPhase.READING) {
+            // The column already has the page padding.
+            MdProgress(
+                text.fill("done" to progress.done, "total" to progress.total),
+                progress.done,
+                progress.total,
+                horizontalPadding = 0.dp,
+            )
+        }
+    }
     MdButton(
         text = if (state.import is ImportStatus.Importing) t.importing else t.pickIcs,
         onClick = onPickIcs,

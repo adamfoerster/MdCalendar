@@ -202,7 +202,8 @@ class DesktopCalendarRepositoryTest {
         // Whether the repository throws or swallows, the old note is still there, byte for byte, and it is the only file.
         assertEquals(listOf("202612/$oldName"), defaultDir.paths(), "failure was: $failure")
         assertEquals(oldText, monthDir.resolve(oldName).readText())
-        assertEquals("a", repo.listEvents().single().title)
+        // The refused write stays queued, so the app shows the waiting title (1.9.0).
+        assertEquals("b".repeat(40), repo.listEvents().single().title)
     }
 
     @Test

@@ -22,6 +22,7 @@ MdCalendar/
 │       ├── commonMain/kotlin/com/adamfoerster/mdcalendar/
 │       │   ├── core/domain/     CalendarEvent, CalendarRepository, AppSettings, Today, datetime/ — imports nothing outside Kotlin/kotlinx
 │       │   ├── core/data/markdown/   MarkdownCodec (event ⇄ .md), IcsParser (.ics → events)
+│       │   ├── core/data/storage/    MarkdownCalendarRepository (cache + outbox over the `VaultFiles` port), VaultOutbox, VaultWriter
 │       │   ├── core/designsystem/    tokens (MdTheme), components/, MdIcons, Theme.kt
 │       │   ├── core/i18n/       Strings (EN/PT/ES groups), LocalStrings, Lang, DateFormats
 │       │   ├── core/presentation/    ObserveAsEvents, ReleaseNotesDialog, PlatformBackHandler
@@ -29,8 +30,9 @@ MdCalendar/
 │       │   ├── feature/         calendar/ importics/ onboarding/ search/ settings/: State, Action, UiEvent, ViewModel, Root + Screen (features never import each other)
 │       │   ├── shell/           AppViewModel, AppRoot, AppShellRoot, AppShell (phone tab bar / desktop sidebar), ShellNavigation
 │       │   └── di/Modules.kt    Koin `sharedModule` + the `SystemLanguage` port
-│       ├── androidMain/         AndroidCalendarRepository (SAF), SafHelpers, SharedPrefsAppSettings, `platformModule`
-│       ├── desktopMain/         DesktopCalendarRepository (java.io.File)
+│       ├── androidMain/         SafVaultFiles, SafHelpers, SharedPrefsAppSettings, `platformModule`
+│       ├── desktopMain/         DesktopVaultFiles, DesktopSettingsStore
+│       ├── jvmShared/           java.io code of both: FileTree, FileCacheStore, FileOutboxStore
 │       ├── commonTest/          kotlin.test + coroutines-test
 │       └── desktopTest/         Compose UI and screenshot tests
 ├── gradle.properties            `app.version` — the one place the version lives
@@ -54,6 +56,13 @@ MdCalendar/
 - **Data principles** (MDSUITE.md §1): the Markdown folder is the source of truth; reading is lenient (a note that cannot be
   decoded is skipped, never fatal); writing is canonical. `MarkdownCodec.idFromFile` is the only place that knows the
   `<date>_<slug>__<id>.md` file name layout.
+- **Three layers** (`MarkdownCalendarRepository`): the files are the truth; the **cache** (`vault-cache.json`) holds only text read
+  from or confirmed written to a file and may be dropped at any time; the **outbox** (`outbox/<seq>.json`) holds edits not yet
+  on disk. What is shown is cache + outbox. **Never drop `outbox/`, and a change to the `OutboxRow` format needs a migration.**
+  Both live outside the vault (Android `noBackupFilesDir`, desktop beside `settings.properties`).
+- `saveEvent` / `deleteEvent` returning means **accepted**, not on disk; they throw (`SaveFailed` / `DeleteFailed`) only when the
+  edit cannot be queued. A folder that refuses a write keeps the row, shows the strip and retries.
+- `setFolder` writes the queue to the current folder first and returns `FolderChange.Blocked` while it is refused.
 - **Vault format 2** (1.0.0): a note is YAML frontmatter (`start`, `end`, `allDay`, `location`, `category`, and `uid` on imported notes) + `# Title` + description.
   Unknown keys are preserved verbatim (`CalendarEvent.extraFrontmatter`). The `- Início:` bullet format is legacy, read-only.
 - Event files are matched to events by **id** (`idFromFile`), never by `endsWith`.
@@ -110,12 +119,12 @@ backward-compatible feature; **MAJOR** = breaking change / a vault-format break 
   Date arithmetic helpers (`plusDays`, `plusMonths`, …) are in `core/domain/datetime/DateExt.kt`.
 - Files are created with a generic MIME type (`application/octet-stream`): with `text/markdown` some providers append a second
   `.md`. Notes written by 0.1.0 may end in `.md.md`; `idFromFile` accepts both.
-- The SAF tree permission is persisted in `SafHelpers.takePersistablePermission`; if the tree disappears the repository falls
-  back to the default folder.
+- The SAF tree permission is persisted in `SafHelpers.takePersistablePermission`; if the tree is gone at launch the repository
+  falls back to the default folder **only with an empty queue**. A folder that vanishes later is a failing write.
 - `.ics` import is previewed (`planIcsImport`, pure) and matched by the `uid` frontmatter key or by title + start. `RRULE`, `EXDATE` and `RECURRENCE-ID` are read;
   `RDATE` is ignored, rules the app cannot expand are only kept in the note, and `TZID` times are read as device-local (backlog G7).
 - The Compose UI lives in `shared/commonMain`; platform differences are `expect`/`actual` (`rememberFolderPicker`, `rememberIcsPicker`)
-  or per-target implementations of the ports (`AndroidCalendarRepository` over SAF, `DesktopCalendarRepository` over `java.io.File`).
+  or per-target implementations of the ports (`SafVaultFiles` over SAF, `DesktopVaultFiles` over `java.io.File`).
   iOS does not exist yet.
 - Search filters the events `CalendarViewModel` already loaded (the shell feeds `SearchViewModel`); it never reads the vault itself.
 - Current time of day comes from the `CurrentTime` port (`CalendarState.now`, refreshed by `CalendarAction.Tick` every minute from the shell); never read `Clock.System` in screens or ViewModels.

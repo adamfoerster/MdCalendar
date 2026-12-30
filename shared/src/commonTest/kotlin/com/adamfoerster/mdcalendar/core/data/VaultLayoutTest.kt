@@ -15,6 +15,14 @@ import kotlin.test.assertTrue
  * resolveIds(files: List<Pair<folder, fileName>>): List<String> }` (ids in input order).
  */
 class VaultLayoutTest {
+    @Test
+    fun a_sync_conflict_copy_is_not_a_note() {
+        assertTrue(VaultLayout.isNote("2026-12-20_dentist__ev-1.md"))
+        assertTrue(VaultLayout.isNote("2026-12-20_dentist__ev-1 (conflict 2026-12-29).md"))
+        assertFalse(VaultLayout.isNote("2026-12-20_dentist__ev-1.sync-conflict-20261229-101010-ABC.md"))
+        assertFalse(VaultLayout.isNote("photo.png"))
+    }
+
     private fun event(month: Int, year: Int = 2026) =
         CalendarEvent("x", "X", LocalDateTime(year, month, 3, 9, 0), LocalDateTime(year, month, 3, 10, 0))
 

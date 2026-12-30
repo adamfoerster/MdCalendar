@@ -55,6 +55,7 @@ fun PhoneEventScreen(
     state: CalendarState,
     onAction: (CalendarAction) -> Unit,
     insets: WindowInsets = WindowInsets.systemBars,
+    status: @Composable () -> Unit = {},
 ) {
     val event = state.openEvent ?: return
     val note = state.openNote ?: event
@@ -79,6 +80,7 @@ fun PhoneEventScreen(
             MdIconButton(MdIcons.ChevronLeft, strings.event.back, { onAction(CalendarAction.CloseEvent) })
             Text(strings.event.title, style = MdTheme.type.h5, color = c.text)
         }
+        status()
         Column(
             modifier = Modifier
                 .weight(1f)
